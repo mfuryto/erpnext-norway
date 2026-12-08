@@ -180,3 +180,68 @@ kreditnotaen bokfører -417,00, mens kandidaten sendte kreditbeløp 416,66.
 Lesekopien gir derfor generatoren det native avrundede kreditbeløpet når det
 finnes. Generatoren beholder sin eksisterende beregning av UBL-avrundingsfeltet;
 ERPNexts bokføring endres ikke. Native kredittotal og EHF-beløp prøves mot hverandre.
+
+## Recommand valgt 8. desember 2026 (0.4.39)
+
+Brukeren har erstattet SendRegning med Recommand. Tidligere leverandørvalg over
+ er historikk. ERPNext utsteder fortsatt faktura/kreditnota med sitt eksisterende
+nummer. Ingen leverandør får opprette en annen forretningsfaktura eller føre regnskap.
+
+Den eksisterende [Prilk-integrasjonen](https://github.com/prilk-consulting/edocument_integration/tree/074617cb2876e7ecfae29fc0c57904c72e67a77c)
+er undersøkt før implementasjon. Dens RecommandAPIClient tar ferdig XML og bruker
+Basic Authentication. Full appinstallasjon passer ikke uendret: klienten bruker
+eldre `/api/peppol/.../sendDocument`, mangler tidsavbrudd, logger XML ved HTTP-feil
+og godtar manglende dokument-ID som `unknown`. Den overordnede appen har egne
+EDocument-arbeidsflater/valideringsflyt som ville overlappet vår allerede prøvde
+norske XML-klargjøring. Kjernen har fortsatt ingen Recommand-transport.
+
+Minste tilpasning gjenbruker klientens autentisering, XML-payload og resultatstruktur
+som hash-låst Python-bibliotek. Ingen `install-app edocument_integration`, nye
+EDocument-registre, generator eller offentlig webhook innføres. En avgrenset
+klientunderklasse bruker dagens API, faste HTTPS-adresser, tidsavbrudd, ingen
+redirects, Idempotency-Key og kontroll av svar/foretak/dokument-ID. Den sender
+bytes fra eksisterende privat EHF-fil, aldri regenerering fra senere masterdata.
+Normal faktura/kreditnota har knappene **Send EHF via Recommand** og
+**Hent EHF-leveringsstatus**. Det skjer ingen automatisk sending ved bokføring.
+
+Foretakets Recommand-felt er på tilgangsnivå 1, og nøkler bruker native Password-
+felt/krypteringsnøkkel. Konfigurasjon er avslått som standard. Ingen konto,
+abonnementsendring, mottakerregistrering eller nøkkel er opprettet av Codex.
+Brukeren har ennå ingen Recommand-konto. [Gratisplanen](https://recommand.eu/en/pricing)
+oppgir 25 sendte/mottatte dokumenter samlet per måned, deretter EUR 0,30 per
+dokument eks. avgifter, uten fast avgift. Kontroller dette ved opprettelse;
+ERPNext velger eller oppgraderer aldri leverandørens plan.
+
+Native **Integration Request** lagrer et sendeforsøk før nettverkskallet. Radlås
+og en vedvarende referanse på kildefakturaen hindrer dobbeltklikk, parallelle kall
+og ny sending etter at kjernens integrasjonslogg ryddes. Faktiske sendesvar/status
+lagres også som ordinære private vedlegg. Ingen ny hovedbok eller historikktabell.
+Et ukjent transportutfall tillater ikke blind ny sending, selv om den lokale
+transaksjonen avbrytes. Vår stabile idempotensnøkkel sendes også til leverandøren,
+men vi antar ikke at leverandøren husker den utover dokumentert levetid.
+Hvis forsøket mangler dokument-ID, kontrolleres det hos Recommand før en eventuell
+senere kvalifisert gjenopptaksfunksjon brukes; dagens knapp sender ikke på nytt.
+
+Statusoppslag krever samme foretak/dokument og eksakt lagret XML før nytt resultat
+godtas. «Levert» betyr aksesspunktlevering, ikke kundens regnskapsmessige godkjenning.
+Playground-svar vises alltid med testmerking etter valgt miljø; administrator må
+bruke nøklene og Company ID fra riktig team. Ingen automatisk miljøgjenkjenning
+eller produksjonslevering er kvalifisert. Faktisk testnettverk og produksjon må
+fortsatt prøves med konto, faktura og kreditnota før EHF erklæres ferdig.
+
+### Første oppsett hos leverandøren
+
+1. Opprett konto på [Recommand](https://app.recommand.eu/signup), behold gratisplanen.
+2. Opprett **Add playground**, uten Peppol Test Network først. Dette er simulering.
+   Opprett testforetak og API-nøkkel/hemmelighet i dette teamet.
+3. Lagre disse i ERPNexts Company: miljø Playground, Company ID, API-nøkkel og
+   hemmelighet. Aktiver sending bare på det syntetiske testforetaket.
+4. Prøv faktura og kreditnota, kontroller nummer, filinnhold og status i begge systemer.
+   Vanlig playground er ikke bevis på faktisk levering gjennom Peppol-testnettverket.
+5. Kvalifiser deretter ekte testnettverk. Produksjonsforetak, fullmakt/verifisering
+   og produksjonsnøkler håndteres i leverandørens ordinære oppsett. Sending alene
+   krever ikke flytting av mottak fra en eventuell eksisterende leverandør.
+
+Kilder: [Norsk oppsett](https://docs.recommand.eu/getting-started/norway/business/sending-and-receiving),
+[dagens sending og idempotens](https://docs.recommand.eu/reference/sending/send-document),
+[statusoppslag](https://docs.recommand.eu/reference/documents/get-document).

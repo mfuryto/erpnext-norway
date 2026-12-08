@@ -5507,3 +5507,13 @@ The routing reference supplied by the buyer. Keep the actual purchase order in P
 EHF XML is prepared. Delivery has not been confirmed.,EHF-fil er klargjort. Levering er ikke bekreftet.,
 EHF XML,EHF-fil,
 EHF,EHF,
+Playground,Testmiljø
+Production,Produksjon
+Recommand EHF,Recommand EHF
+Enable Recommand sending,Aktiver Recommand-sending
+Recommand environment,Recommand-miljø
+Recommand Company ID,Recommand foretaks-ID
+Recommand API key,Recommand API-nøkkel
+Recommand API secret,Recommand API-hemmelighet
+Recommand Production,Recommand produksjonsreferanse
+Recommand Playground,Recommand testreferanse

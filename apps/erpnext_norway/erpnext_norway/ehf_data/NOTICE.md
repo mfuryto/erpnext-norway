@@ -10,3 +10,10 @@ also retains the original licence and SchXslt notices. The Frappe app,
 workspaces, document controllers and provider integrators are not activated.
 SaxonC-HE is an additional hash-pinned validation dependency; the existing
 lxml and all ERPNext/Frappe dependencies are retained.
+
+Recommand transport reuses Prilk Consulting BV's GPL-3.0-or-later
+EDocument Integration Python client at revision
+074617cb2876e7ecfae29fc0c57904c72e67a77c.
+Source: https://github.com/prilk-consulting/edocument_integration
+Archive SHA-256: 628dcc061a7b90c9b21cacb4f63e402e2095c227d7e457acaa319862d1db9f9a
+See LICENSE.edocument_integration.txt. Its Frappe app is not activated.
