@@ -1021,3 +1021,27 @@ registrert avrunding på kreditnota. Lesekopien gir generatoren fakturavaluta
 ved bilagets eksisterende kurs og native avrundet kreditbeløp. Ingen
 regnskapsbeløp endres. Testen sammenholder NOK-/EUR-kundekonto, delbetaling
 og avrundet faktura/kreditnota med de faktiske native bilagsbeløpene.
+
+
+## EHF videreføring: Recommand, 0.4.39
+
+Brukeren valgte Recommand 8. desember 2026, med samme fakturanummer og ingen
+fast leverandøravgift. SendRegning-valget tidligere i dokumentet er erstattet.
+Det finnes ennå ingen Recommand-konto. Ingen nøkkel, registrering, abonnement,
+produksjonssending eller serverhandling er utført.
+
+Prilk-klienten ved 074617cb2876e7ecfae29fc0c57904c72e67a77c gjenbrukes som låst
+Python-bibliotek med en liten tilpasning til dagens API. Full appinstallasjon
+ville innført parallelle EDocument-arbeidsflater og har dokumenterte transportgap;
+se vurderingen, konfigurasjonen og begrensningene i [EHF-planen](ehf.md).
+Ingen ny faktura-/XML-/avgiftsmotor eller webhook er laget. Native Company
+Password-felt, eksisterende private XML-filer, Integration Request og private
+kvitteringsvedlegg brukes. Normal faktura/kreditnota har sending og statusoppslag.
+
+Tidsavbrudd og manglende dokument-ID er ukjent utfall, aldri automatisk ny sending.
+En vedvarende referanse på kildefakturaen blokkerer også etter native loggopprydding.
+Playground er merket som test og er ikke en faktisk produksjonslevering.
+Faktisk leverandørtest krever at brukeren oppretter gratis konto og playground;
+API-nøkler skal settes i ERPNext og aldri sendes i chat eller lagres i Git.
+EHF er fortsatt ikke samlet ferdig før ekte levering av faktura/kreditnota,
+status/feil og kvitteringer er kvalifisert.

@@ -17,4 +17,7 @@ class EHFSources(unittest.TestCase):
         lock=(ROOT/'deploy/ehf-requirements.txt').read_text()
         self.assertIn(source['generator']['revision'],lock)
         self.assertIn(source['generator']['archive_sha256'],lock)
+        self.assertIn('074617cb2876e7ecfae29fc0c57904c72e67a77c',lock)
+        self.assertIn('628dcc061a7b90c9b21cacb4f63e402e2095c227d7e457acaa319862d1db9f9a',lock)
+        self.assertIn('GNU GENERAL PUBLIC LICENSE',(DATA/'LICENSE.edocument_integration.txt').read_text())
         self.assertIn('GNU GENERAL PUBLIC LICENSE',(DATA/'LICENSE.edocument.txt').read_text())

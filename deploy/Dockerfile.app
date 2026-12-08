@@ -11,5 +11,5 @@ RUN uv pip install --python env/bin/python --no-deps --no-build-isolation -e app
     && env/bin/python -c "from frappe.bundler import link_assets_dir; link_assets_dir('/home/frappe/frappe-bench/apps/erpnext_norway/erpnext_norway/public', '/home/frappe/frappe-bench/assets/erpnext_norway')"
 RUN env/bin/python -m erpnext_norway.ehf_validation
 LABEL org.opencontainers.image.title="ERPNext Norway" \
-      org.opencontainers.image.version="0.4.38" \
+      org.opencontainers.image.version="0.4.39" \
       no.erpnext-norway.base="v16.52.1"
