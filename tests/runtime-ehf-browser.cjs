@@ -18,8 +18,8 @@ const {chromium}=require('playwright');const assert=require('node:assert/strict'
   assert.equal(fields.system,false);assert.equal(fields.channel,'Leveringsmåte for faktura');assert.equal(fields.reference,'EHF-mottakerreferanse');
   assert.equal(fields.xml,'EHF-fil');assert.equal(fields.readonly,1);
   await page.getByText(/^EHF-fil er klargjort\./).waitFor();
-  await page.getByText('Send EHF via Recommand',{exact:true}).waitFor();
-  await page.getByText('Hent EHF-leveringsstatus',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'Send EHF via Recommand',exact:true}).waitFor();
+  await page.getByRole('button',{name:'Hent EHF-leveringsstatus',exact:true}).waitFor();
   const xml=await context.request.get(fields.url);assert.equal(xml.status(),200);assert.match(await xml.text(),/<(?:Invoice|CreditNote)\b/);
   const guest=await browser.newContext({baseURL:base});assert.equal((await guest.request.get(fields.url)).status(),403);await guest.close();
   assert.deepEqual(errors,[]);await page.screenshot({path:'/tmp/erpnext-ehf-nb.png',fullPage:true});
