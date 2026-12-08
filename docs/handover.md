@@ -1045,3 +1045,19 @@ Faktisk leverandørtest krever at brukeren oppretter gratis konto og playground;
 API-nøkler skal settes i ERPNext og aldri sendes i chat eller lagres i Git.
 EHF er fortsatt ikke samlet ferdig før ekte levering av faktura/kreditnota,
 status/feil og kvitteringer er kvalifisert.
+
+## Kladdens organisasjonsnummer, 0.4.40
+
+Brukeren har nå opprettet Recommand-konto og playground med Peppol Test Network.
+Faktiske sendeforsøk fikk HTTP 422. Recommand viser at identitetskontrollen
+lyktes, men nettverksaktivering feilet; samme melding er opplyst i produksjon.
+Leverandøravklaring avventes. Ingen faktisk levering eller produksjonsaksept
+er bekreftet. Ikke fortsett med tilfeldige testnumre eller blinde sendeforsøk.
+
+Bestilt retting av kundens organisasjonsnummer gjelder fakturakladder. Kjernens
+`tax_id`/`fetch_from` oppdaterer verdien ved lagring; kun skjermoppdatering ved
+åpning/kundeendring tilføyes med ordinært Frappe-oppslag. Ingen kjerneendring,
+ny feltmodell eller lagringsfunksjon. Bokførte/kansellerte dokumenter og
+bevarte XML-filer endres ikke. Se prøver og avgrensning i docs/ehf.md.
+Recommand er eneste aktive transport; flere leverandører er mulig gjennom
+samme ferdige XML, men er ikke bestilt implementert i denne rettingen.

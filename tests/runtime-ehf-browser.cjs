@@ -21,8 +21,28 @@ const {chromium}=require('playwright');const assert=require('node:assert/strict'
   await page.getByRole('button',{name:'Send EHF via Recommand',exact:true}).waitFor();
   await page.getByRole('button',{name:'Hent EHF-leveringsstatus',exact:true}).waitFor();
   const xml=await context.request.get(fields.url);assert.equal(xml.status(),200);assert.match(await xml.text(),/<(?:Invoice|CreditNote)\b/);
+  const originalTaxId=await page.evaluate(()=>cur_frm.doc.tax_id);
+  assert.equal(originalTaxId,'999999980');
+  const drafts=await context.request.get('/api/resource/Sales%20Invoice?filters='+encodeURIComponent(JSON.stringify({
+   company:'Runtime EHF Example',docstatus:0,custom_norway_ehf_buyer_reference:'Customer tax ID refresh browser'})));
+  assert.equal(drafts.status(),200);const draft=(await drafts.json()).data[0].name;
+  const source=await context.request.get('/api/resource/Sales%20Invoice/'+encodeURIComponent(draft));
+  assert.equal(source.status(),200);assert.equal((await source.json()).data.tax_id,'999999980');
+  await page.goto('/desk/sales-invoice/'+encodeURIComponent(draft));
+  await page.waitForFunction(name=>window.cur_frm?.doc?.name===name&&cur_frm.doc.tax_id==='999999999'&&!frappe.request.ajax_count,draft);
+  assert.equal(await page.evaluate(()=>cur_frm.is_dirty()),true);
+  assert.equal(await page.evaluate(()=>cur_frm.fields_dict.tax_id.df.read_only),1);
+  await page.evaluate(()=>cur_frm.save());
+  const saved=await context.request.get('/api/resource/Sales%20Invoice/'+encodeURIComponent(draft));
+  assert.equal(saved.status(),200);const updated=(await saved.json()).data;
+  assert.equal(updated.tax_id,'999999999');assert.equal(updated.name,draft);assert.equal(updated.docstatus,0);
+  await page.goto('/desk/sales-invoice/'+encodeURIComponent(name));
+  await page.waitForFunction(name=>window.cur_frm?.doc?.name===name&&!frappe.request.ajax_count,name);
+  assert.equal(await page.evaluate(()=>cur_frm.doc.tax_id),originalTaxId);
+  const preserved=await context.request.get(fields.url);
+  assert.equal(preserved.status(),200);assert.equal(await preserved.text(),await xml.text());
   const guest=await browser.newContext({baseURL:base});assert.equal((await guest.request.get(fields.url)).status(),403);await guest.close();
   assert.deepEqual(errors,[]);await page.screenshot({path:'/tmp/erpnext-ehf-nb.png',fullPage:true});
-  console.log('PASS ordinary native NB invoice EHF fields, prepared status and private XML download; guest403');
+  console.log('PASS native saved draft refreshes customer tax ID and saves with same number; submitted tax ID/XML preserved; NB EHF fields/private download and guest403');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});

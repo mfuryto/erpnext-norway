@@ -245,3 +245,28 @@ fortsatt prøves med konto, faktura og kreditnota før EHF erklæres ferdig.
 Kilder: [Norsk oppsett](https://docs.recommand.eu/getting-started/norway/business/sending-and-receiving),
 [dagens sending og idempotens](https://docs.recommand.eu/reference/sending/send-document),
 [statusoppslag](https://docs.recommand.eu/reference/documents/get-document).
+
+## Oppdatert organisasjonsnummer på kladd (0.4.40)
+
+Rapportert gap: etter retting av kunden viste en lagret fakturakladd fortsatt
+det gamle organisasjonsnummeret. Standardfeltet `tax_id` er skrivebeskyttet og
+har allerede `fetch_from = customer.tax_id`. Utprøving av kjernen bekrefter at
+ordinær lagring henter kundens gjeldende verdi; det skal ikke bygges en egen
+lagringsfunksjon eller et ekstra organisasjonsnummerfelt.
+
+Den lille skjermtilpasningen henter bare dette standardfeltet med Frappes
+ordinære, tilgangskontrollerte `frappe.db.get_value` når en kladd åpnes eller
+kunden endres. En endret verdi gjør kladden ulagret; brukeren lagrer normalt.
+Tom verdi på kunden tømmer også den gamle verdien på kladden. Svar fra et eldre
+oppslag ignoreres hvis dokument, kunde, dokumentstatus eller nyere oppslag er
+endret i mellomtiden. Bokførte og kansellerte fakturaer oppdateres ikke.
+
+Native tester dekker oppdatering ved lagring, uendret hovedbok og bevaring av
+bokført organisasjonsnummer/EHF-original. Nettlesertesten åpner en faktisk
+lagret kladd etter at kunden er rettet, kontrollerer den nye verdien og lagrer
+med samme fakturanummer som en ordinær regnskapsbruker. Ingen skjemaendring.
+
+Recommand er fortsatt eneste tilkoblede transportleverandør. Den eksisterende
+private EHF-filen er adskilt fra transport og kan brukes med andre aksesspunkter
+som tar imot ferdig XML uten å utstede en ny faktura. Flere aktive leverandørvalg
+krever en undersøkt og testet tilkobling; de er ikke implementert i denne rettingen.
