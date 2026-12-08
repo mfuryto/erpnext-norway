@@ -85,6 +85,15 @@ else:
             assert 'Levert' in r.status(name)['message']
         assert before==frappe.as_json(frappe.get_all('GL Entry',filters={'voucher_no':name},fields=['name','debit','credit']))
         assert frappe.get_doc('Sales Invoice',name).name==name
+    # A cancellation after validation must win the native locked status check.
+    original_get=frappe.db.get_value
+    def cancelled(*args,**kwargs):
+        if args[:3]==('Sales Invoice',selected[0],'docstatus') and kwargs.get('for_update'):
+            return 2
+        return original_get(*args,**kwargs)
+    with patch.object(frappe.db,'get_value',side_effect=cancelled), \
+            patch.object(requests.Session,'request',side_effect=AssertionError('Cancelled source sent')):
+        forbidden(lambda:r.send(selected[0]))
     # Unknown network outcome persists and blocks a blind duplicate send.
     unused=next(n for n in names if n not in selected)
     with patch.object(requests.Session,'request',side_effect=requests.Timeout('synthetic-key MUST NOT LEAK')) as mock:

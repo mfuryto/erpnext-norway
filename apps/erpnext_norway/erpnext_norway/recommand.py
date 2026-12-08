@@ -181,7 +181,8 @@ def send(name):
     reqname = request_name(doc, mode)
     # Native row lock serializes double clicks across processes. Persist the
     # request BEFORE network I/O, so a crash never silently permits a second send.
-    frappe.db.get_value('Sales Invoice', doc.name, 'name', for_update=True)
+    if frappe.db.get_value('Sales Invoice', doc.name, 'docstatus', for_update=True) != 1:
+        frappe.throw('Fakturaen ble kansellert før sendeforsøket. Last inn dokumentet på nytt.')
     marker = frappe.db.get_value('Sales Invoice', doc.name, MARKER[mode])
     if marker and not frappe.db.exists('Integration Request', reqname):
         frappe.throw('Sending er allerede forsøkt. Integrasjonsloggen er ryddet; bruk kvitteringsvedlegget og Recommand til kontroll. Ikke send på nytt.')

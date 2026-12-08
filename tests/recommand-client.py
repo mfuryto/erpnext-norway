@@ -3,6 +3,8 @@ import json
 import unittest
 from unittest.mock import patch
 import requests
+from types import SimpleNamespace
+from erpnext_norway import recommand as transport
 from erpnext_norway.recommand import Client, TransportError
 
 XML='''<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"><cbc:ID>F000123</cbc:ID><cac:AccountingCustomerParty><cac:Party><cbc:EndpointID schemeID="0192">999999980</cbc:EndpointID></cac:Party></cac:AccountingCustomerParty></Invoice>'''
@@ -36,6 +38,19 @@ class Contract(unittest.TestCase):
             with patch.object(client.session,'request',return_value=reply(data,code)):
                 with self.assertRaises(TransportError) as caught:client.send_document('company_1',XML)
             self.assertNotIn('synthetic-secret',str(caught.exception));self.assertNotIn(XML,str(caught.exception))
+
+    def test_cancel_between_validation_and_lock_stops_before_transmission(self):
+        # A submitted read snapshot can be stale when another transaction cancels.
+        db=SimpleNamespace(get_value=unittest.mock.Mock(return_value=2))
+        def refuse(message):raise ValueError(message)
+        with patch.object(transport,'invoice',return_value=(SimpleNamespace(name='F000123'),b'original')), \
+                patch.object(transport,'settings',return_value=('Playground','company_1','x','y')), \
+                patch.object(transport,'frappe',SimpleNamespace(db=db,throw=refuse)), \
+                patch.object(requests.Session,'request',side_effect=AssertionError('No outbound request')) as network:
+            with self.assertRaisesRegex(ValueError,'kansellert'):
+                transport.send.__wrapped__('F000123')
+        network.assert_not_called()
+        db.get_value.assert_called_once_with('Sales Invoice','F000123','docstatus',for_update=True)
 
     def test_timeout_and_bad_status_are_explicit(self):
         client=Client('x','y','stable')
