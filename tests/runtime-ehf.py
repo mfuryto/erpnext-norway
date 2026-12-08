@@ -187,6 +187,18 @@ try:
         customer.tax_id='999999980';customer.save()
         no_ref=invoice(('MVA 25 % – varelinjer',),posting_date='2026-10-22',po_no='',**{ehf.REFERENCE:' '}).insert()
         rejected(no_ref.submit,'mottakerreferanse')
+        # Native fetch_from updates saved drafts; submitted identity and XML stay frozen.
+        native_refresh=invoice().insert()
+        browser_refresh=invoice(**{ehf.REFERENCE:'Customer tax ID refresh browser'}).insert()
+        assert native_refresh.tax_id==browser_refresh.tax_id=='999999980'
+        before=ledger();original=parsed(single)[2]
+        customer.tax_id='999999999';customer.save()
+        assert frappe.db.get_value('Sales Invoice',browser_refresh.name,'tax_id')=='999999980'
+        native_refresh.save();native_refresh.reload()
+        assert native_refresh.tax_id=='999999999' and native_refresh.docstatus==0
+        assert ehf.file_for(native_refresh) is None and ledger()==before
+        single.reload()
+        assert single.tax_id=='999999980' and parsed(single)[2]==original
         before=ledger();frappe.set_user('Guest')
         try:frappe.get_doc('Sales Invoice',single.name).check_permission('read')
         except frappe.PermissionError:pass
