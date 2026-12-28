@@ -79,8 +79,10 @@ else:
     assert frappe.get_doc('Company',company.name).get_password(r.PREFIX+'secret')=='synthetic-secret'
     frappe.db.rollback()
     # A real invoice and credit note use exactly the source number and XML bytes.
-    selected=[next(n for n in names if not frappe.db.get_value('Sales Invoice',n,'is_return')),
-        next(n for n in names if frappe.db.get_value('Sales Invoice',n,'is_return'))]
+    selected=[next(n for n in names
+        if bool(frappe.db.get_value('Sales Invoice',n,'is_return'))==credit
+        and frappe.db.get_value('Sales Invoice',n,'language')==language)
+        for language in ('nb','en') for credit in (False,True)]
     for name in selected:
         doc=frappe.get_doc('Sales Invoice',name)
         before=frappe.as_json(frappe.get_all('GL Entry',filters={'voucher_no':name},fields=['name','debit','credit']))

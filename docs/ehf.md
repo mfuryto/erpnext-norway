@@ -302,7 +302,7 @@ Prøvene sammenholder det innebygde innholdet byte for byte med privat File,
 kontrollerer norsk tekst og riktig bilagsnummer/originalreferanse, prøver
 filnavnkollisjon og krever at PDF mangler-feil aldri regenererer en original.
 Transportprøven kontrollerer både faktura og kreditnota med uendret XML og
-PDF, uten eksternt nettverkskall. Eksportert backup/restore prøver de samme
+PDF på både bokmål og engelsk, uten eksternt nettverkskall. Eksportert backup/restore prøver de samme
 filhashene. Faktisk mottatt PDF hos leverandøren må prøves i playground.
 
 Kilder: Peppols standardvedlegg for

@@ -31,8 +31,11 @@ def parsed(doc):
     assert len(originals)==1
     assert pdf==frappe.get_doc('File',originals[0]).get_content()
     text='\n'.join(page.extract_text() for page in PdfReader(io.BytesIO(pdf)).pages)
-    assert doc.name in text and ('Kreditnota' if doc.is_return else 'Salgsfaktura') in text,text
-    assert 'Beskrivelse' in text and 'Description' not in text,text
+    english=doc.language=='en'
+    heading=('Credit Note' if doc.is_return else 'Sales Invoice') if english else ('Kreditnota' if doc.is_return else 'Salgsfaktura')
+    assert doc.name in text and heading in text,text
+    assert ('Description' if english else 'Beskrivelse') in text,text
+    assert ('Beskrivelse' if english else 'Description') not in text,text
     if doc.is_return: assert doc.return_against in text,text
     return root,f,content
 
@@ -156,6 +159,12 @@ try:
         assert value(nr_root,'cac:TaxTotal/cac:TaxSubtotal/cac:TaxCategory/cbc:ID')=='O'
         evidence.append({'name':nonregistered_credit.name,'sha256':hashlib.sha256(nr_content).hexdigest()})
         single=submit(invoice(('MVA 25 % – varelinjer',),posting_date='2026-10-22'))
+        english=submit(invoice(('MVA 25 % – varelinjer',),posting_date='2026-10-22',language='en'))
+        english_credit=make_return_doc('Sales Invoice',english.name)
+        english_credit.posting_date='2026-10-23';english_credit.set_posting_time=1
+        english_credit.insert();english_credit.submit()
+        assert english_credit.language=='en'
+        evidence.append({'name':english_credit.name,'sha256':hashlib.sha256(parsed(english_credit)[2]).hexdigest()})
         weighted=submit(invoice(('MVA 25 % – varelinjer',),posting_date='2026-10-22',items=[{
             'item_code':item.name,'qty':2,'uom':'Kg','conversion_factor':1,'rate':500,'cost_center':company.cost_center,
             'item_tax_template':frappe.db.get_value('Item Tax Template',{'company':C,'title':'MVA 25 % – varelinjer'})}]))
