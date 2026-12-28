@@ -80,7 +80,9 @@ def preserve_submission(doc, method=None):
     selected = frappe.get_meta(doc.doctype).default_print_format or "Standard"
     with print_language(language):
         content = frappe.get_print(doc.doctype, doc.name, selected, doc=deepcopy(doc), as_pdf=True)
-    save_file(filename, content, doc.doctype, doc.name, is_private=1)
+    # Pass this exact native original to the following EHF submission hook.
+    # A transient reference avoids guessing among customer-uploaded attachments.
+    doc.flags.norway_submission_pdf = save_file(filename, content, doc.doctype, doc.name, is_private=1)
 
 
 def guard_quotation_rename(doc, method=None, *args, **kwargs):

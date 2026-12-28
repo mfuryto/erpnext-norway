@@ -5,6 +5,7 @@ is implemented here. Generated, strictly validated XML is a native private File.
 """
 from copy import deepcopy
 from decimal import Decimal, ROUND_HALF_UP
+import base64
 import hashlib
 
 import frappe
@@ -106,8 +107,9 @@ def source(doc):
 
 class NorwegianGenerator(PEPPOLGenerator):
     """Extend missing Norwegian identifiers/reference/bank mapping, reuse format."""
-    def __init__(self, invoice, seller, buyer):
+    def __init__(self, invoice, seller, buyer, pdf=None):
         self.seller_org, self.buyer_org = seller, buyer
+        self.pdf = pdf
         super().__init__(invoice)
 
     def get_seller_electronic_address(self, company, seller_contact=None):
@@ -156,6 +158,14 @@ class NorwegianGenerator(PEPPOLGenerator):
             currency = self.root.find(CBC+'DocumentCurrencyCode')
             node = ET.Element(CBC+'TaxCurrencyCode'); node.text='NOK'
             self.root.insert(self.root.index(currency)+1,node)
+        if self.pdf is not None:
+            # Standard UBL attachment in the header of Invoice and CreditNote.
+            # Reuse the saved bytes before the library serializes the document.
+            reference=ET.SubElement(self.root,CAC+'AdditionalDocumentReference')
+            ET.SubElement(reference,CBC+'ID').text=self.invoice.name
+            attachment=ET.SubElement(reference,CAC+'Attachment')
+            ET.SubElement(attachment,CBC+'EmbeddedDocumentBinaryObject',
+                mimeCode='application/pdf',filename=self.pdf.file_name).text=base64.b64encode(self.pdf.get_content()).decode('ascii')
 
     def _set_seller(self):
         super()._set_seller()
@@ -191,7 +201,7 @@ class NorwegianGenerator(PEPPOLGenerator):
             ET.SubElement(total,CBC+'TaxAmount',currencyID='NOK').text=f'{abs(money(self.invoice.base_total_taxes_and_charges)):.2f}'
 
 
-def xml(doc):
+def xml(doc, pdf=None):
     seller,buyer=source(doc)
     adapted=deepcopy(doc)
     # ERPNext has already distributed any document discount to net_amount/
@@ -208,7 +218,7 @@ def xml(doc):
     adapted.discount_amount=0; adapted.additional_discount_percentage=0
     adapted.company_tax_id=('NO'+seller+'MVA') if 'MVA' in (doc.company_tax_id or '').upper() else ''
     adapted.tax_id=''  # Buyer legal/endpoint ID is separate from optional VAT ID.
-    generator=NorwegianGenerator(adapted,seller,buyer); generator.create_einvoice()
+    generator=NorwegianGenerator(adapted,seller,buyer,pdf=pdf); generator.create_einvoice()
     content=generator.get_xml_bytes()
     from erpnext_norway.ehf_validation import validate
     warnings=validate(content)
@@ -229,7 +239,10 @@ def preserve(doc, method=None):
     if doc.get(CHANNEL) != 'EHF':
         doc.db_set(XML, None, update_modified=False)
         return
-    content,warnings=xml(doc)
+    pdf=doc.flags.get('norway_submission_pdf')
+    if not pdf or not pdf.is_private or (pdf.attached_to_doctype,pdf.attached_to_name)!=(doc.doctype,doc.name):
+        frappe.throw('Den bevarte PDF-originalen mangler. EHF kan ikke klargjøres uten originalen.')
+    content,warnings=xml(doc,pdf=pdf)
     from frappe.utils.file_manager import save_file
     file = save_file(doc.name+'-ehf.xml',content,doc.doctype,doc.name,is_private=1,df=XML)
     doc.db_set(XML, file.file_url, update_modified=False)

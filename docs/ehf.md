@@ -270,3 +270,43 @@ Recommand er fortsatt eneste tilkoblede transportleverandør. Den eksisterende
 private EHF-filen er adskilt fra transport og kan brukes med andre aksesspunkter
 som tar imot ferdig XML uten å utstede en ny faktura. Flere aktive leverandørvalg
 krever en undersøkt og testet tilkobling; de er ikke implementert i denne rettingen.
+
+## Bevarte PDF-originaler i EHF (0.4.41)
+
+Påvist gap: kjernens PDF-utskrift bevares allerede privat ved bokføring, men
+EDocument-generatoren ved låst revisjon har ingen vedleggsfunksjon. Recommand
+sender rå XML uendret og tilbyr ikke `pdfGeneration` for slik XML. Derfor
+fulgte ikke ERPNexts PDF med, og leverandørens egen engelske visning tok over.
+
+Det eksisterende PDF-lagringssteget gir nå den etterfølgende EHF-hendelsen en
+midlertidig referanse til akkurat den lagrede File-originalen. Samme filinnhold
+bygges inn som standard `AdditionalDocumentReference/Attachment/
+EmbeddedDocumentBinaryObject`, med `application/pdf` og faktisk filnavn, før
+ordinær XSD-/CEN-/Peppol-validering og bevaring av XML. Både faktura og
+kreditnota følger samme flyt. Ingen ny utskrift, filtabell, feltskjema eller
+leverandørspesifikk vedleggsløsning. Opplastede vedlegg velges ikke i stedet
+for originalen, heller ikke når et filnavn kolliderer.
+
+PDF-språket er dokumentets eksisterende utskriftsspråk ved bokføring; velg
+bokmål (`nb`) på kladden for norsk original. Et uttrykkelig valgt annet språk
+bevares. Recommands menyer og egen genererte forhåndsvisning styres fortsatt
+av leverandøren; kontroller det medsendte PDF-vedlegget eller dokumentpakken.
+
+Endringen gjelder dokumenter som bokføres etter oppdatering. Gamle PDF-/XML-
+originaler og sendeforsøk omskrives ikke, og sendte fakturaer skal ikke sendes
+på nytt for å endre visningen. En kreditnota som opprettes fra en tidligere
+faktura etter oppdatering får sin egen bevarte PDF med, med samme ordinære
+kreditnotanummer og referanse til den opprinnelige fakturaen.
+
+Prøvene sammenholder det innebygde innholdet byte for byte med privat File,
+kontrollerer norsk tekst og riktig bilagsnummer/originalreferanse, prøver
+filnavnkollisjon og krever at PDF mangler-feil aldri regenererer en original.
+Transportprøven kontrollerer både faktura og kreditnota med uendret XML og
+PDF på både bokmål og engelsk, uten eksternt nettverkskall. Eksportert backup/restore prøver de samme
+filhashene. Faktisk mottatt PDF hos leverandøren må prøves i playground.
+
+Kilder: Peppols standardvedlegg for
+[faktura](https://docs.peppol.eu/poacc/billing/3.0/syntax/ubl-invoice/cac-AdditionalDocumentReference/cac-Attachment/cbc-EmbeddedDocumentBinaryObject/) og
+[kreditnota](https://docs.peppol.eu/poacc/billing/3.0/syntax/ubl-creditnote/cac-AdditionalDocumentReference/cac-Attachment/cbc-EmbeddedDocumentBinaryObject/),
+Recommands [rå XML-sending](https://docs.recommand.eu/reference/sending/send-document)
+og [dokumentpakke med vedlegg](https://docs.recommand.eu/faq/api-and-development/how-can-i-download-my-documents).
