@@ -80,7 +80,7 @@ try:
             addresses.append(frappe.get_doc({'doctype':'Address','address_title':'Synthetic EHF '+dt,'address_type':'Billing',
                 'address_line1':'Synthetic test address 1','city':'Oslo','pincode':'0150','country':'Norway',
                 'is_your_company_address':dt=='Company','links':[{'link_doctype':dt,'link_name':name}]}).insert().name)
-        bank=frappe.get_doc({'doctype':'Bank','bank_name':'Synthetic EHF Bank'}).insert()
+        bank=frappe.get_doc({'doctype':'Bank','bank_name':'Synthetic EHF Bank','swift_number':'SYNBNO22'}).insert()
         bban='12345678903'
         iban=f"NO{98-int(bban+'232400')%97:02d}{bban}"
         bank_account=frappe.get_doc({'doctype':'Bank Account','account_name':'Synthetic EHF settlement','bank':bank.name,
@@ -177,7 +177,7 @@ try:
             foreign=deepcopy(doc);foreign.customer_address=foreign_address.name
             assert payment_account(domestic)==bban
             assert payment_account(foreign)==iban
-            rejected(lambda:ehf.xml(foreign),'fullstendig norsk adresse')
+            rejected(lambda:ehf.xml(foreign),'registrerte elektroniske adresseskjema')
         bank_account.bank_account_no='';bank_account.save()
         assert payment_account(domestic)==iban  # Valid domestic fallback.
         bank_account.bank_account_no=bban;bank_account.iban='';bank_account.save()
@@ -187,7 +187,7 @@ try:
         rejected(lambda:payment_account(domestic),'IBAN eller bankkontonummer')
         bank_account.bank_account_no=bban;bank_account.iban=iban;bank_account.save()
         assert parsed(nonregistered)[2]==parsed(reloaded)[2]
-        print('PASS native customer billing country chooses BBAN for Norway and IBAN abroad on invoice/credit, independent of language/currency; missing-account controls and original XML preserved; foreign EHF guard retained')
+        print('PASS native customer billing country chooses BBAN for Norway and IBAN abroad on invoice/credit, independent of language/currency; missing-account controls and original XML preserved; foreign EHF requires explicit receiver identity')
         single=submit(invoice(('MVA 25 % – varelinjer',),posting_date='2026-10-22'))
         english=submit(invoice(('MVA 25 % – varelinjer',),posting_date='2026-10-22',language='en'))
         english_credit=make_return_doc('Sales Invoice',english.name)

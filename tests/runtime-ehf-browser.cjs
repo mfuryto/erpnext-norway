@@ -41,8 +41,24 @@ const {chromium}=require('playwright');const assert=require('node:assert/strict'
   assert.equal(await page.evaluate(()=>cur_frm.doc.tax_id),originalTaxId);
   const preserved=await context.request.get(fields.url);
   assert.equal(preserved.status(),200);assert.equal(await preserved.text(),await xml.text());
+  // The ordinary Customer form reuses EDocument's two native Custom Fields.
+  const customers=await context.request.get('/api/resource/Customer?filters='+encodeURIComponent(JSON.stringify({customer_name:'Synthetic foreign EHF Sweden'})));
+  assert.equal(customers.status(),200);const customer=(await customers.json()).data[0].name;
+  await page.goto('/desk/customer/'+encodeURIComponent(customer));
+  await page.waitForFunction(name=>window.cur_frm?.doctype==='Customer'&&cur_frm.doc.name===name&&!frappe.request.ajax_count,customer);
+  const address=await page.evaluate(()=>({scheme:__(cur_frm.fields_dict.edocument_electronic_address_scheme.df.label),
+   address:__(cur_frm.fields_dict.edocument_electronic_address.df.label),
+   type:cur_frm.fields_dict.edocument_electronic_address_scheme.df.options,
+   filters:JSON.parse(cur_frm.fields_dict.edocument_electronic_address_scheme.df.link_filters),
+   value:cur_frm.doc.edocument_electronic_address}));
+  assert.equal(address.scheme,'Elektronisk adresseskjema');assert.equal(address.address,'Elektronisk adresse');
+  assert.equal(address.type,'Common Code');assert.equal(address.value,'9999999999');
+  assert.deepEqual(address.filters,[['Common Code','code_list','=','urn:peppol:id:codelist:eas']]);
+  const search=await page.evaluate(async()=> (await frappe.call({method:'frappe.desk.search.search_link',args:{doctype:'Common Code',txt:'0184',
+   filters:{code_list:'urn:peppol:id:codelist:eas'}}})).message);
+  assert.ok(search.length);
   const guest=await browser.newContext({baseURL:base});assert.equal((await guest.request.get(fields.url)).status(),403);await guest.close();
   assert.deepEqual(errors,[]);await page.screenshot({path:'/tmp/erpnext-ehf-nb.png',fullPage:true});
-  console.log('PASS native saved draft refreshes customer tax ID and saves with same number; submitted tax ID/XML preserved; NB EHF fields/private download and guest403');
+  console.log('PASS native draft tax ID refresh, submitted XML retained; NB EHF fields and foreign recipient scheme/address with native filtered code lookup under ordinary roles; private download and guest403');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});

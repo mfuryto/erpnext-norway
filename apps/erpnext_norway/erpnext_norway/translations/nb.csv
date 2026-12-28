@@ -5517,3 +5517,6 @@ Recommand API key,Recommand API-nøkkel
 Recommand API secret,Recommand API-hemmelighet
 Recommand Production,Recommand produksjonsreferanse
 Recommand Playground,Recommand testreferanse
+Electronic Address Scheme,Elektronisk adresseskjema,
+Electronic Address,Elektronisk adresse,
+Use the receiver’s registered Peppol scheme and identifier. Country or Tax ID alone does not identify a Peppol address.,Bruk mottakerens registrerte Peppol-adresseskjema og mottaker-ID. Land eller organisasjons-/MVA-nummer alene angir ikke en Peppol-adresse.,

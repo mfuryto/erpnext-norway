@@ -18,7 +18,7 @@ from erpnext_norway.vat_catalog import CODE, RATE
 CHANNEL = 'custom_norway_invoice_delivery'
 REFERENCE = 'custom_norway_ehf_buyer_reference'
 XML = 'custom_norway_ehf_xml'
-CATEGORIES = {'3':'S', '31':'S', '33':'S', '5':'Z', '6':'E', '7':'O'}
+CATEGORIES = {'3':'S', '31':'S', '33':'S', '5':'Z', '6':'E', '7':'O', '52':'G'}
 CBC = '{urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2}'
 CAC = '{urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2}'
 
@@ -40,6 +40,8 @@ def configure():
     create_custom_fields({'Sales Invoice': [{'fieldname': XML, 'label': 'EHF XML',
         'fieldtype': 'Attach', 'insert_after': REFERENCE, 'read_only': 1, 'no_copy': 1,
         'print_hide': 1, 'depends_on': f'eval:doc.{CHANNEL}==="EHF"'}]})
+    from erpnext_norway.ehf_address import configure as configure_address
+    configure_address()
 
 
 def prepare(doc, method=None):
@@ -69,23 +71,33 @@ def source(doc):
         frappe.throw('EHF klargjøres fra en bokført faktura eller kreditnota med EHF valgt som leveringsmåte.')
     company = frappe.get_doc('Company', doc.company); company.check_permission('read')
     customer = frappe.get_doc('Customer', doc.customer); customer.check_permission('read')
-    if company.country != 'Norway' or company.default_currency != 'NOK' or doc.currency not in {'NOK','EUR'}:
-        frappe.throw('EHF er kvalifisert for norsk avsender med NOK som regnskapsvaluta og NOK/EUR på fakturaen.')
+    if company.country != 'Norway' or company.default_currency != 'NOK' or doc.currency not in {'NOK','EUR','SEK','DKK','GBP','USD'}:
+        frappe.throw('EHF krever norsk avsender med NOK som regnskapsvaluta og NOK/EUR/SEK/DKK/GBP/USD på fakturaen.')
     if doc.party_account_currency not in {company.default_currency, doc.currency}:
         frappe.throw('EHF krever kundekonto i regnskapsvaluta eller fakturavaluta.')
     seller = organisation_number(doc.company_tax_id)
-    buyer = organisation_number(doc.tax_id or customer.tax_id)
-    if not seller or not buyer:
-        frappe.throw('EHF krever norsk organisasjonsnummer for både avsender og mottaker.')
+    buyer = None
+    if not seller:
+        frappe.throw('EHF krever norsk organisasjonsnummer for avsender.')
     if not (doc.get(REFERENCE) or doc.po_no or '').strip():
         frappe.throw('Oppgi kjøperens EHF-mottakerreferanse eller faktiske bestillingsnummer før bokføring.')
     for field, party_type, party in [('company_address','Company',doc.company),('customer_address','Customer',doc.customer)]:
         if not doc.get(field):
             frappe.throw('Velg fakturaadresse for både avsender og mottaker før EHF klargjøres.')
         address = frappe.get_doc('Address', doc.get(field)); address.check_permission('read')
-        if (address.country != 'Norway' or not address.address_line1 or not address.city or not address.pincode
+        if ((party_type == 'Company' and address.country != 'Norway')
+                or not address.country or not frappe.db.get_value('Country', address.country, 'code')
+                or not address.address_line1 or not address.city
+                or ((party_type == 'Company' or address.country == 'Norway') and not address.pincode)
                 or not any(r.link_doctype == party_type and r.link_name == party for r in address.links)):
-            frappe.throw('EHF krever fullstendig norsk adresse knyttet til riktig avsender og mottaker.')
+            frappe.throw('EHF krever fullstendig adresse med landkode knyttet til riktig avsender og mottaker; avsenderadressen må være norsk.')
+        if party_type == 'Customer':
+            from erpnext_norway.ehf_address import validate as validate_address
+            validate_address(customer, address.country)
+            if address.country == 'Norway':
+                buyer = organisation_number(doc.tax_id or customer.tax_id)
+                if not buyer:
+                    frappe.throw('EHF krever norsk organisasjonsnummer for norsk mottaker.')
     for field in ('shipping_address_name', 'contact_person'):
         if doc.get(field):
             frappe.get_doc('Address' if field=='shipping_address_name' else 'Contact',doc.get(field)).check_permission('read')
@@ -95,7 +107,7 @@ def source(doc):
             frappe.throw('EHF-kreditnotaen må referere til opprinnelig faktura for samme foretak og kunde.')
     for item in doc.items:
         if item.get(CODE) not in CATEGORIES:
-            frappe.throw('EHF er foreløpig kvalifisert for innenlandssalg: 25/15/12 %, nullsats, unntatt og uten MVA. Velg en kvalifisert MVA-behandling på alle linjene.')
+            frappe.throw('Velg en kvalifisert norsk MVA-behandling på alle linjene: 25/15/12 %, nullsats, unntatt, uten MVA eller eksportkode 52.')
     # The candidate treats every Actual charge as VAT. Use the existing native
     # freight/service item when a charge has no unambiguous UBL mapping yet.
     if any(not is_vat_account(r.account_head) and money(r.tax_amount_after_discount_amount) for r in doc.taxes):
@@ -116,7 +128,10 @@ class NorwegianGenerator(PEPPOLGenerator):
         return {'scheme_id':'0192','value':self.seller_org}
 
     def get_buyer_electronic_address(self, customer, invoice, buyer_contact=None, buyer_address=None):
-        return {'scheme_id':'0192','value':self.buyer_org}
+        from erpnext_norway.ehf_address import SCHEME, ADDRESS
+        if self.buyer_org and not customer.get(SCHEME) and not customer.get(ADDRESS):
+            return {'scheme_id':'0192','value':self.buyer_org}
+        return super().get_buyer_electronic_address(customer, invoice, buyer_contact, buyer_address)
 
     def get_vat_category_code(self, invoice, item=None, tax=None):
         codes = {item.get(CODE)} if item else {r.get(CODE) for r in invoice.items}
@@ -174,8 +189,15 @@ class NorwegianGenerator(PEPPOLGenerator):
 
     def _set_buyer(self):
         super()._set_buyer()
+        # Postal zone is optional in BIS; the library emits an empty element
+        # without a postcode. Omit it rather than inventing a foreign postcode.
+        postal = self.root.find(CAC+'AccountingCustomerParty/'+CAC+'Party/'+CAC+'PostalAddress')
+        zone = postal.find(CBC+'PostalZone') if postal is not None else None
+        if zone is not None and not (zone.text or '').strip():
+            postal.remove(zone)
         legal = self.root.find(CAC+'AccountingCustomerParty/'+CAC+'Party/'+CAC+'PartyLegalEntity')
-        ET.SubElement(legal,CBC+'CompanyID',schemeID='0192').text=self.buyer_org
+        if self.buyer_org:
+            ET.SubElement(legal,CBC+'CompanyID',schemeID='0192').text=self.buyer_org
 
     def _add_payment_means(self):
         from erpnext.accounts.doctype.bank_account.bank_account import get_default_company_bank_account
@@ -199,6 +221,11 @@ class NorwegianGenerator(PEPPOLGenerator):
         ET.SubElement(means,CBC+'PaymentID').text=self.invoice.name
         payee=ET.SubElement(means,CAC+'PayeeFinancialAccount')
         ET.SubElement(payee,CBC+'ID').text=account
+        if account == bank.iban:
+            bic = frappe.db.get_value('Bank', bank.bank, 'swift_number')
+            if bic:
+                branch=ET.SubElement(payee,CAC+'FinancialInstitutionBranch')
+                ET.SubElement(branch,CBC+'ID').text=bic
 
     def _add_tax_totals(self):
         super()._add_tax_totals()
@@ -223,7 +250,9 @@ def xml(doc, pdf=None):
     adapted.total=doc.net_total
     adapted.discount_amount=0; adapted.additional_discount_percentage=0
     adapted.company_tax_id=('NO'+seller+'MVA') if 'MVA' in (doc.company_tax_id or '').upper() else ''
-    adapted.tax_id=''  # Buyer legal/endpoint ID is separate from optional VAT ID.
+    # For foreign buyers, reuse the library's native Tax ID -> VAT mapping.
+    # Norwegian organisation numbers remain legal/endpoint IDs, not buyer VAT IDs.
+    adapted.tax_id=doc.tax_id if frappe.get_cached_value('Address', doc.customer_address, 'country') != 'Norway' else ''
     generator=NorwegianGenerator(adapted,seller,buyer,pdf=pdf); generator.create_einvoice()
     content=generator.get_xml_bytes()
     from erpnext_norway.ehf_validation import validate
@@ -253,7 +282,8 @@ def preserve(doc, method=None):
     file = save_file(doc.name+'-ehf.xml',content,doc.doctype,doc.name,is_private=1,df=XML)
     doc.db_set(XML, file.file_url, update_modified=False)
     # A real validation result belongs with the real XML, as a standard File.
-    result={'xml_sha256':hashlib.sha256(content).hexdigest(),'rules':'Peppol BIS Billing 3.0.21 / May 2026',
+    from erpnext_norway.ehf_validation import RELEASE
+    result={'xml_sha256':hashlib.sha256(content).hexdigest(),'rules':RELEASE,
         'warnings':warnings,'delivery':'Prepared only; not transmitted'}
     save_file(doc.name+'-ehf-validation.json',frappe.as_json(result),doc.doctype,doc.name,is_private=1)
 
