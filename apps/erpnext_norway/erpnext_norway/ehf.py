@@ -185,8 +185,14 @@ class NorwegianGenerator(PEPPOLGenerator):
         bank = frappe.get_doc('Bank Account',selected); bank.check_permission('read')
         if bank.company != self.invoice.company or not bank.is_company_account or bank.disabled:
             frappe.throw('EHF-betalingskontoen må være en aktiv firmabankkonto i samme foretak.')
-        account = bank.iban or bank.bank_account_no
+        address = frappe.get_doc('Address', self.invoice.customer_address)
+        address.check_permission('read')
+        # The customer's selected billing address supplies the native country.
+        # Currency and print language do not determine domestic bank routing.
+        account = (bank.bank_account_no or bank.iban) if address.country == 'Norway' else bank.iban
         if not account:
+            if address.country != 'Norway':
+                frappe.throw('Oppgi IBAN på foretakets betalingskonto ved fakturering til utenlandske kunder.')
             frappe.throw('Oppgi IBAN eller bankkontonummer på foretakets betalingskonto.')
         means=ET.SubElement(self.root,CAC+'PaymentMeans')
         ET.SubElement(means,CBC+'PaymentMeansCode').text='30'

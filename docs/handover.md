@@ -1077,3 +1077,18 @@ på Peppol-testnettverket. Brukerens eget foretak er tilgjengelig som mottaker
 i playground. Produksjonsmottak venter fortsatt på frigivelse hos tidligere
 aksesspunkt; sending alene kan verifiseres uten å flytte mottak. Faktisk mottatt
 PDF og kreditnota må fortsatt prøves av brukeren etter oppdatering.
+
+## Kundeland og betalingskonto, 0.4.42
+
+Brukeren har oppdatert og bekreftet at fakturaens PDF fulgte med, og deretter
+at kreditnotatesten fungerte. Dette gjelder playground; produksjon er ikke
+kvalifisert av disse prøvene.
+
+Brukeren bestilte norsk kontonummer til norske kunder og IBAN til utenlandske.
+Eksisterende EHF-bankvalg beholdes, men fakturaens valgte native kundeadresse
+bestemmer formatet: Norway velger BBAN først, ellers IBAN. For norske kunder
+er IBAN reserve hvis BBAN mangler; utenlandske krever IBAN. Språk/valuta er
+ikke land. Ingen nye felter eller kjerneendring. Kreditnota bruker samme flyt;
+bevarte originaler og gamle forsøk endres ikke. Den eksisterende avgrensningen
+for utenlandsk EHF beholdes; bankvalget alene kvalifiserer ikke utenlandslevering.
+Se docs/ehf.md og den native faktura-/kreditnotaprøven i runtime-ehf.py.

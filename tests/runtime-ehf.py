@@ -37,6 +37,7 @@ def parsed(doc):
     assert ('Description' if english else 'Beskrivelse') in text,text
     assert ('Beskrivelse' if english else 'Description') not in text,text
     if doc.is_return: assert doc.return_against in text,text
+    assert value(root,'cac:PaymentMeans/cac:PayeeFinancialAccount/cbc:ID')=='12345678903'
     return root,f,content
 
 
@@ -80,8 +81,11 @@ try:
                 'address_line1':'Synthetic test address 1','city':'Oslo','pincode':'0150','country':'Norway',
                 'is_your_company_address':dt=='Company','links':[{'link_doctype':dt,'link_name':name}]}).insert().name)
         bank=frappe.get_doc({'doctype':'Bank','bank_name':'Synthetic EHF Bank'}).insert()
+        bban='12345678903'
+        iban=f"NO{98-int(bban+'232400')%97:02d}{bban}"
         bank_account=frappe.get_doc({'doctype':'Bank Account','account_name':'Synthetic EHF settlement','bank':bank.name,
-            'is_company_account':1,'is_default':1,'company':C,'account':a['1920'],'bank_account_no':'12345678903'}).insert()
+            'is_company_account':1,'is_default':1,'company':C,'account':a['1920'],
+            'bank_account_no':bban,'iban':iban}).insert()
         eur_account=frappe.get_doc({'doctype':'Account','account_name':'Synthetic EHF EUR receivable',
             'parent_account':frappe.db.get_value('Account',a['1500'],'parent_account'),'company':C,
             'account_type':'Receivable','account_currency':'EUR'}).insert()
@@ -158,6 +162,32 @@ try:
         nonregistered_credit.insert();nonregistered_credit.submit();nr_root,nr_file,nr_content=parsed(nonregistered_credit)
         assert value(nr_root,'cac:TaxTotal/cac:TaxSubtotal/cac:TaxCategory/cbc:ID')=='O'
         evidence.append({'name':nonregistered_credit.name,'sha256':hashlib.sha256(nr_content).hexdigest()})
+        # Use the customer's native billing country, independently of language,
+        # currency or territory. Probe only the bank choice for foreign parties;
+        # the existing foreign EHF qualification guard must remain in force.
+        foreign_address=frappe.get_doc({'doctype':'Address','address_title':'Synthetic foreign billing',
+            'address_type':'Billing','address_line1':'Synthetic address 2','city':'Stockholm',
+            'pincode':'11122','country':'Sweden','links':[{'link_doctype':'Customer','link_name':customer.name}]}).insert()
+        def payment_account(doc):
+            generator=ehf.NorwegianGenerator(doc,'999999999','999999980')
+            generator.root=ET.Element('PaymentProbe');generator._add_payment_means()
+            return value(generator.root,'cac:PaymentMeans/cac:PayeeFinancialAccount/cbc:ID')
+        for doc in (nonregistered,nonregistered_credit):
+            domestic=deepcopy(doc);domestic.language='en';domestic.currency='EUR'
+            foreign=deepcopy(doc);foreign.customer_address=foreign_address.name
+            assert payment_account(domestic)==bban
+            assert payment_account(foreign)==iban
+            rejected(lambda:ehf.xml(foreign),'fullstendig norsk adresse')
+        bank_account.bank_account_no='';bank_account.save()
+        assert payment_account(domestic)==iban  # Valid domestic fallback.
+        bank_account.bank_account_no=bban;bank_account.iban='';bank_account.save()
+        assert payment_account(domestic)==bban
+        rejected(lambda:payment_account(foreign),'Oppgi IBAN på foretakets betalingskonto')
+        bank_account.bank_account_no='';bank_account.save()
+        rejected(lambda:payment_account(domestic),'IBAN eller bankkontonummer')
+        bank_account.bank_account_no=bban;bank_account.iban=iban;bank_account.save()
+        assert parsed(nonregistered)[2]==parsed(reloaded)[2]
+        print('PASS native customer billing country chooses BBAN for Norway and IBAN abroad on invoice/credit, independent of language/currency; missing-account controls and original XML preserved; foreign EHF guard retained')
         single=submit(invoice(('MVA 25 % – varelinjer',),posting_date='2026-10-22'))
         english=submit(invoice(('MVA 25 % – varelinjer',),posting_date='2026-10-22',language='en'))
         english_credit=make_return_doc('Sales Invoice',english.name)
