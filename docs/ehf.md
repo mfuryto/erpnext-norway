@@ -310,3 +310,29 @@ Kilder: Peppols standardvedlegg for
 [kreditnota](https://docs.peppol.eu/poacc/billing/3.0/syntax/ubl-creditnote/cac-AdditionalDocumentReference/cac-Attachment/cbc-EmbeddedDocumentBinaryObject/),
 Recommands [rå XML-sending](https://docs.recommand.eu/reference/sending/send-document)
 og [dokumentpakke med vedlegg](https://docs.recommand.eu/faq/api-and-development/how-can-i-download-my-documents).
+
+## Betalingskonto etter kundeland (0.4.42)
+
+Bestilt gap: EHF valgte IBAN først for alle kunder, også når norsk kontonummer
+var registrert. Kjernen velger allerede riktig firmabankkonto fra fakturaen
+eller kundens foretrukne konto; det valget beholdes. Bare prioriteringen av
+kontonummerformatet i den eksisterende EHF-adapteren endres.
+
+ERPNext har landet på kundens ordinære Address, ikke som et eget standardfelt
+på Customer. Fakturaens valgte kundeadresse bestemmer derfor landet:
+
+- Norge: norsk kontonummer (BBAN) først, IBAN som reserve hvis kontonummer mangler.
+- Andre land: IBAN. Manglende IBAN gir en konkret melding; norsk kontonummer
+  brukes ikke som reserve for utenlandske kunder.
+
+Språk, valuta og kundens Territory brukes ikke som land. Samme regel gjelder
+kreditnota. PDF-en viser fortsatt bankopplysningene fra det eksisterende
+utskriftsformatet og sendes uendret. Bevarte PDF-/XML-originaler endres ikke
+ved oppdatering av appen eller kundens/bankens grunndata.
+
+Dette utvider ikke EHF-kvalifiseringen til utenlandske mottakere: eksisterende
+kontroll av norsk adresse, organisasjonsnummer og kvalifisert MVA-behandling
+beholdes. Utenlandsgrenen prøves isolert på faktura-/kreditnotakopier med ekte
+native adresse-/bankposter, uten å sende eller godta utenlandsk EHF.
+Innenlands faktura og kreditnota i begge språk og NOK/EUR prøves med både
+BBAN og IBAN registrert, streng EHF-validering og eksportert restore/migrering.
