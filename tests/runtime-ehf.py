@@ -1,10 +1,12 @@
 """Synthetic native EHF invoices/credits, strict official validation and restore."""
-import hashlib,json,os,sys
+import base64,hashlib,io,json,os,sys
 from copy import deepcopy
 from pathlib import Path
 from decimal import Decimal
 import frappe
 from lxml import etree as ET
+from pypdf import PdfReader, PdfWriter
+from unittest.mock import patch
 os.chdir('/home/frappe/frappe-bench/sites')
 frappe.init(site='accounting',sites_path='/home/frappe/frappe-bench/sites');frappe.connect()
 frappe.set_user('Administrator');frappe.local.lang='nb';frappe.conf.host_name='http://frontend:8080'
@@ -19,7 +21,20 @@ NS={'cbc':ehf.CBC[1:-1],'cac':ehf.CAC[1:-1]}
 def parsed(doc):
     f=ehf.file_for(doc);assert f and f.is_private
     content=Path(f.get_full_path()).read_bytes();validate(content)
-    return ET.fromstring(content),f,content
+    root=ET.fromstring(content)
+    binaries=root.findall('cac:AdditionalDocumentReference/cac:Attachment/cbc:EmbeddedDocumentBinaryObject',NS)
+    assert len(binaries)==1
+    binary=binaries[0];assert binary.get('mimeCode')=='application/pdf'
+    pdf=base64.b64decode(binary.text,validate=True)
+    originals=frappe.get_all('File',filters={'attached_to_doctype':doc.doctype,
+        'attached_to_name':doc.name,'file_name':binary.get('filename'),'is_private':1},pluck='name')
+    assert len(originals)==1
+    assert pdf==frappe.get_doc('File',originals[0]).get_content()
+    text='\n'.join(page.extract_text() for page in PdfReader(io.BytesIO(pdf)).pages)
+    assert doc.name in text and ('Kreditnota' if doc.is_return else 'Salgsfaktura') in text,text
+    assert 'Beskrivelse' in text and 'Description' not in text,text
+    if doc.is_return: assert doc.return_against in text,text
+    return root,f,content
 
 
 def value(root,path):return root.findtext(path,namespaces=NS)
@@ -47,7 +62,7 @@ try:
             assert value(root,'cbc:ID')==doc.name
         for row in json.loads(frappe.db.get_default('runtime_ehf_files')):
             assert hashlib.sha256(Path(frappe.get_doc('File',row['name']).get_full_path()).read_bytes()).hexdigest()==row['sha256']
-        print('PASS EHF private XML originals and official validation after exported restore/migration')
+        print('PASS EHF private XML/PDF originals, embedded PDF bytes/language and official validation after exported restore/migration')
     else:
         company=frappe.get_doc({'doctype':'Company','company_name':C,'abbr':'EHF','country':'Norway','default_currency':'NOK',
             'tax_id':'999999999','enable_perpetual_inventory':0,'create_chart_of_accounts_based_on':'Standard Template',
@@ -97,7 +112,11 @@ try:
                 'po_no':'ACTUAL-PURCHASE-ORDER','items':[{'item_code':item.name,'qty':1,'rate':1000,'cost_center':company.cost_center,
                     'item_tax_template':frappe.db.get_value('Item Tax Template',{'company':C,'title':t}) if t else None} for t in titles],**extra})
         def submit(doc):
-            doc.insert();doc.submit();root,file,content=parsed(doc)
+            doc.insert()
+            with patch('frappe.get_print',wraps=frappe.get_print) as render:
+                doc.submit()
+                assert render.call_count==1, 'EHF must not render a second PDF'
+            root,file,content=parsed(doc)
             assert value(root,'cbc:ID')==doc.name
             assert value(root,'cbc:BuyerReference')=='Buyer routing reference'
             assert value(root,'cac:OrderReference/cbc:ID')=='ACTUAL-PURCHASE-ORDER'
@@ -108,8 +127,26 @@ try:
             evidence.append({'name':doc.name,'sha256':hashlib.sha256(content).hexdigest()})
             return doc
         nonregistered=submit(invoice())
+        # Reusing a submitted document cannot render a replacement or guess an
+        # uploaded PDF. Only the exact original from the submission hook is used.
+        reloaded=frappe.get_doc('Sales Invoice',nonregistered.name)
+        with patch('frappe.get_print',side_effect=AssertionError('Original regenerated')):
+            rejected(lambda:ehf.preserve(reloaded),'PDF-originalen mangler')
+        assert parsed(reloaded)[2]==parsed(nonregistered)[2]
         assert value(parsed(nonregistered)[0],'cac:TaxTotal/cac:TaxSubtotal/cac:TaxCategory/cbc:ID')=='O'
         standard=invoice(**{ehf.CHANNEL:'Standard'}).insert();standard.submit();assert ehf.file_for(standard) is None
+        # A pre-existing upload with the generated name must not become the PDF
+        # sent to the customer (including native collision/hashed file names).
+        from frappe.utils.file_manager import save_file
+        collision=invoice().insert()
+        writer=PdfWriter();writer.add_blank_page(width=72,height=72)
+        unrelated=io.BytesIO();writer.write(unrelated)
+        upload=save_file(collision.name+'-nb.pdf',unrelated.getvalue(),
+            collision.doctype,collision.name,is_private=1)
+        collision.submit();collision_root,_,_=parsed(collision)
+        attached=collision_root.find('cac:AdditionalDocumentReference/cac:Attachment/cbc:EmbeddedDocumentBinaryObject',NS)
+        assert base64.b64decode(attached.text)!=upload.get_content()
+        evidence.append({'name':collision.name,'sha256':hashlib.sha256(parsed(collision)[2]).hexdigest()})
         company.reload();company.set(vat.STATUS,'Registered');company.set(vat.FROM,'2026-10-21');company.save()
         # Historical nonregistered XML is retained across registration.
         assert hashlib.sha256(parsed(nonregistered)[2]).hexdigest()==evidence[0]['sha256']
@@ -205,5 +242,5 @@ try:
         else:raise AssertionError('Guest read the native EHF invoice')
         frappe.set_user(OWNER);assert ledger()==before
         frappe.db.set_default('runtime_ehf_evidence',frappe.as_json(evidence));frappe.db.commit()
-        print('PASS native nonregistered/registered 25/15/12/zero/exempt, mixed discount, EUR/NOK party/base currency and partial payment, rounded credit, pre-registration credit, original XML, invalid source/total, ordinary owner and guest denial')
+        print('PASS native nonregistered/registered 25/15/12/zero/exempt, mixed discount, EUR/NOK party/base currency and partial payment, rounded credit, pre-registration credit, original XML and embedded Norwegian PDF bytes, single rendering, filename collision, missing original rejection, invalid source/total, ordinary owner and guest denial')
 finally:frappe.db.rollback();frappe.destroy()

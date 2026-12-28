@@ -1,5 +1,5 @@
 """Native request log/password/permissions and upstream client, no external sends."""
-import os,json,hashlib,sys
+import base64,os,json,hashlib,sys
 from unittest.mock import patch
 import frappe
 import requests
@@ -56,6 +56,15 @@ else:
         original=ehf.file_for(frappe.get_doc('Sales Invoice',name)).get_content()
         if isinstance(original,str):original=original.encode()
         assert content==original
+        # Invoice and credit transport the exact native PDF inside the unchanged
+        # source XML; the provider is never asked to generate another PDF.
+        binary=root.find('cac:AdditionalDocumentReference/cac:Attachment/cbc:EmbeddedDocumentBinaryObject',
+            {'cac':ehf.CAC[1:-1],'cbc':ehf.CBC[1:-1]})
+        assert binary is not None and binary.get('mimeCode')=='application/pdf'
+        pdf_name=frappe.db.get_value('File',{'attached_to_doctype':'Sales Invoice',
+            'attached_to_name':name,'file_name':binary.get('filename'),'is_private':1})
+        assert base64.b64decode(binary.text,validate=True)==frappe.get_doc('File',pdf_name).get_content()
+        assert 'pdfGeneration' not in payload
         assert url=='https://app.recommand.eu/api/v1/company_test/send'
         assert kwargs['timeout']==(10,60) and kwargs['allow_redirects'] is False
         assert kwargs['headers']['Idempotency-Key']==r.request_name(frappe.get_doc('Sales Invoice',name),'Playground')
@@ -123,5 +132,5 @@ else:
     rows=frappe.get_all('Integration Request',filters={'integration_request_service':r.SERVICE},fields=['name','output','data'])
     assert rows and 'synthetic-secret' not in frappe.as_json(rows) and 'synthetic-key' not in frappe.as_json(rows)
     frappe.db.set_default('runtime_recommand_evidence',frappe.as_json(rows));frappe.db.commit()
-    print('PASS Recommand upstream XML transport: native invoice/credit identity, no renumbering/GL changes, duplicate/timeout protection, passwords and negative permissions')
+    print('PASS Recommand upstream XML/PDF transport: exact native invoice/credit original bytes, no renumbering/GL changes, duplicate/timeout protection, passwords and negative permissions')
 frappe.destroy()

@@ -1061,3 +1061,19 @@ ny feltmodell eller lagringsfunksjon. Bokførte/kansellerte dokumenter og
 bevarte XML-filer endres ikke. Se prøver og avgrensning i docs/ehf.md.
 Recommand er eneste aktive transport; flere leverandører er mulig gjennom
 samme ferdige XML, men er ikke bestilt implementert i denne rettingen.
+
+## PDF-original med EHF, 0.4.41
+
+Brukeren har bekreftet sendt og mottatt faktura i Recommands playground med
+samme ERPNext-nummer. Leverandørens fakturavisning var engelsk: PDF-originalen
+fra ERPNext manglet i XML. Nå bygges akkurat den allerede lagrede private
+PDF-en inn som standard UBL-vedlegg ved bokføring, også for kreditnota.
+Kjernens utskriftsspråk og nummer beholdes; ingen ny renderer, filmodell eller
+skjemaendring. Gamle originaler/sendeforsøk omskrives ikke. Se docs/ehf.md.
+
+Leverandøren har korrigert sin Norge-veiledning: ELMA Test krever et kjent,
+eksisterende organisasjonsnummer. Ikke prøv tilfeldige syntetiske mottakere
+på Peppol-testnettverket. Brukerens eget foretak er tilgjengelig som mottaker
+i playground. Produksjonsmottak venter fortsatt på frigivelse hos tidligere
+aksesspunkt; sending alene kan verifiseres uten å flytte mottak. Faktisk mottatt
+PDF og kreditnota må fortsatt prøves av brukeren etter oppdatering.
