@@ -5,6 +5,7 @@ import json
 
 DATA = Path(__file__).with_name('ehf_data')
 RULES = ('CEN-EN16931-UBL', 'PEPPOL-EN16931-UBL')
+RELEASE = json.loads((DATA / 'source.json').read_text())['release']
 
 
 def compile_rules():

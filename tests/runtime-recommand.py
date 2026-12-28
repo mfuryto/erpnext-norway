@@ -9,6 +9,8 @@ frappe.init(site='accounting',sites_path='/home/frappe/frappe-bench/sites');frap
 from erpnext_norway import recommand as r,ehf
 frappe.set_user('Administrator')
 evidence=json.loads(frappe.db.get_default('runtime_ehf_evidence'))
+foreign=json.loads(frappe.db.get_default('runtime_ehf_foreign_evidence') or '[]')
+evidence+=foreign
 names=[row['name'] for row in evidence]
 company=frappe.get_doc('Company','Runtime EHF Example')
 
@@ -53,6 +55,9 @@ else:
         payload=kwargs['json'];content=payload['document'].encode()
         root=ET.fromstring(content);name=root.findtext(ehf.CBC+'ID')
         assert payload['documentType']=='xml' and name in names
+        endpoint=root.find('cac:AccountingCustomerParty/cac:Party/cbc:EndpointID',
+            {'cac':ehf.CAC[1:-1],'cbc':ehf.CBC[1:-1]})
+        assert payload['recipient']==endpoint.get('schemeID')+':'+endpoint.text
         original=ehf.file_for(frappe.get_doc('Sales Invoice',name)).get_content()
         if isinstance(original,str):original=original.encode()
         assert content==original
@@ -83,6 +88,7 @@ else:
         if bool(frappe.db.get_value('Sales Invoice',n,'is_return'))==credit
         and frappe.db.get_value('Sales Invoice',n,'language')==language)
         for language in ('nb','en') for credit in (False,True)]
+    selected+= [row['name'] for row in foreign if row['name'] not in selected]
     for name in selected:
         doc=frappe.get_doc('Sales Invoice',name)
         before=frappe.as_json(frappe.get_all('GL Entry',filters={'voucher_no':name},fields=['name','debit','credit']))

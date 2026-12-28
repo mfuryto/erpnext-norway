@@ -1,5 +1,5 @@
 {
-  "release": "Peppol BIS Billing 3.0.21, May 2026",
+  "release": "Peppol BIS Billing 3.0.22-hotfix, October 2026",
   "mandatory_from": "2026-08-17",
   "generator": {
     "repository": "https://github.com/prilk-consulting/edocument",
@@ -9,11 +9,16 @@
   "files": {
     "PEPPOL-EN16931-UBL.sch": {
       "url": "https://docs.peppol.eu/poacc/billing/3.0/files/PEPPOL-EN16931-UBL.sch",
-      "sha256": "62e5b67892f12755352d78b06f63229a02cc2eccc748677c56efbc8dbcb336e3"
+      "sha256": "f637444fab75a6da7e5004f94a6de8e71383ef5658dafe6c68925103b17ea148"
     },
     "CEN-EN16931-UBL.sch": {
       "url": "https://docs.peppol.eu/poacc/billing/3.0/files/CEN-EN16931-UBL.sch",
       "sha256": "268d4f7a2688676695e6c69cba6fba69a6802604fee12cb544a6b30ff09555a3"
+    },
+    "eas.xml": {
+      "url": "https://raw.githubusercontent.com/OpenPEPPOL/peppol-bis-invoice-3/38d693d71d28d813781323a6ca97324edcc4d239/structure/codelist/eas.xml",
+      "sha256": "fa78d9bf0aeeffa38add1e4dd9b723aff17a124a31997f694f507ef0f803ad02"
     }
-  }
+  },
+  "hotfix_published": "2026-10-28"
 }

@@ -1092,3 +1092,26 @@ ikke land. Ingen nye felter eller kjerneendring. Kreditnota bruker samme flyt;
 bevarte originaler og gamle forsøk endres ikke. Den eksisterende avgrensningen
 for utenlandsk EHF beholdes; bankvalget alene kvalifiserer ikke utenlandslevering.
 Se docs/ehf.md og den native faktura-/kreditnotaprøven i runtime-ehf.py.
+
+## Utenlandsk EHF, 0.4.43
+
+Brukeren bestilte videre kvalifisering med kjernen først. Den låste
+EDocument-generatoren brukes for utenlandsk adresse, elektronisk adresse,
+VAT-mapping og G-eksportkategori. Bare kandidatens to eksisterende Customer-
+felt gjenbrukes, med native Common Code/EAS-valg; ingen EDocument-arbeidsflate
+eller ny faktura-/avgifts-/valutamotor installeres. Offisiell 3.0.22-hotfix og
+EAS-liste er låst med kildehash. Se docs/ehf.md for gap, oppsett og avgrensning.
+
+Native prøver dekker SE/DK/BE/NL/DE/GB/US/HK, NOK/EUR/SEK/DKK/GBP/USD, O/S/G,
+MVA-kode 52 fra eksisterende eksportmal, native delbetaling/delkreditnota,
+IBAN/BIC, valgfritt utenlandsk postnummer, bevarte PDF-/XML-originaler,
+ordentlige brukerroller, native kundeskjerm og uendret Recommand-transport.
+Kjernen krever vanlig valutakonto eller eksisterende flervalutainnstilling;
+appen endrer ikke regnskapspreferansen. Skjemaendringen migreres med den
+eksisterende backuprutinen og eksportert restore/migrering.
+
+Dette er teknisk kvalifisering. Ekte utenlandsk mottakerlevering/innlesing av
+faktura og kreditnota er ikke bekreftet, og ingen syntetisk mottaker er sendt
+til Peppol av Codex. Mottakeren må være registrert for riktig BIS-profil og
+dokumenttype. Ikke lov produksjonsaksept, PINT, XRechnung eller lokale profiler
+basert på disse prøvene. Ingen omskriving av gamle originaler eller forsøk.
