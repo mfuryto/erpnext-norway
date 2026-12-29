@@ -18,7 +18,17 @@ def configure():
         'description': 'ENK annual-return vocabulary is separate from SAF-T. The latest applicable fiscal year is used.'}]})
 
 
+def unavailable_message(year):
+    if int(year) == 2027:
+        return ('Offisiell næringspostliste for inntektsåret 2027 er ikke publisert i det kvalifiserte kildegrunnlaget. '
+            'Rapporten viser beregnings- og kontogrunnlag, men ingen kvalifiserte næringsposter for 2027. '
+            '2026-postkoder brukes ikke som erstatning. Portalgrunnlaget for 2027 er ikke ferdig kvalifisert.')
+    return ''
+
+
 def fields(year):
+    if int(year) == 2027:
+        return {}  # Explicitly unavailable; never relabel the 2026 catalogue.
     if int(year) != 2026:
         frappe.throw('Næringspostlisten er kvalifisert for inntektsåret 2026.')
     with (DATA / 'fields-2026.csv').open() as stream:
@@ -39,6 +49,8 @@ def defaults():
 def resolve(accounts, year):
     """Use the existing native child-table schema in a separate Account field."""
     valid = fields(year)
+    if not valid:
+        return {name: None for name in accounts}
     standard = defaults()
     selected = {}
     names = list(accounts)

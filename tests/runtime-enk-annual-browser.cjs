@@ -27,5 +27,29 @@ const {chromium}=require('playwright');const assert=require('node:assert/strict'
   await page.screenshot({path:'/tmp/erpnext-enk-annual-nb.png',fullPage:true});
   assert.deepEqual(errors,[]);
   console.log('PASS native annual facts labels and report in NB, ordinary owner without System Manager, tax85000/person84000 and distinct book/tax/wealth columns');
+  const yearContext=await browser.newContext({baseURL:base,viewport:{width:1440,height:1080}});
+  assert.equal((await yearContext.request.post('/api/method/login',{form:{usr:'runtime-enk-2027@example.invalid',pwd:'Synthetic-2027-owner-only!'}})).status(),200);
+  const yearResponse=await yearContext.request.get('/api/resource/Norwegian%20Tax%20Facts?filters='+encodeURIComponent(JSON.stringify({company:'Runtime ENK 2027',fiscal_year:'2027'})));
+  assert.equal(yearResponse.status(),200);const yearFacts=(await yearResponse.json()).data[0].name;
+  const yearPage=await yearContext.newPage();yearPage.setDefaultTimeout(60000);
+  yearPage.on('pageerror',e=>errors.push(e.message));
+  await yearPage.goto('/desk/norwegian-tax-facts/'+encodeURIComponent(yearFacts));
+  await yearPage.waitForFunction(()=>window.cur_frm?.doctype==='Norwegian Tax Facts'&&!frappe.request.ajax_count);
+  assert.equal(await yearPage.evaluate(()=>cur_frm.doc.fiscal_year),'2027');
+  assert.notEqual(await yearPage.evaluate(()=>cur_frm.get_field('fiscal_year').df.default),'2026');
+  await yearPage.getByRole('button',{name:'Norsk ENK-grunnlag',exact:true}).click();
+  await yearPage.waitForFunction(()=>frappe.query_report?.report_name==='Norsk ENK-grunnlag'&&frappe.query_report.get_filter_value('fiscal_year')==='2027'&&frappe.query_report.data?.some(r=>r.description==='Beregnet næringsresultat')&&!frappe.request.ajax_count);
+  const yearReport=await yearPage.evaluate(()=>({
+    year:frappe.query_report.get_filter_value('fiscal_year'),
+    tax:frappe.query_report.data.find(r=>r.description==='Beregnet næringsresultat').amount,
+    person:frappe.query_report.data.find(r=>r.description==='Beregnet personinntekt').amount,
+    posts:frappe.query_report.data.filter(r=>r.section==='Næringsposter — bokført').length,
+    system:frappe.user_roles.includes('System Manager')
+  }));
+  assert.deepEqual(yearReport,{year:'2027',tax:88000,person:86000,posts:0,system:false});
+  assert.match(await yearPage.locator('body').innerText(),/Offisiell næringspostliste for inntektsåret 2027/);
+  await yearPage.screenshot({path:'/tmp/erpnext-enk-2027-nb.png',fullPage:true});
+  assert.deepEqual(errors,[]);
+  console.log('PASS native 2027 annual form/year navigation and report in NB, tax88000/person86000, visible missing-catalogue warning and no relabelled 2026 posts');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});

@@ -40,9 +40,10 @@ fremstår som dagens oppsett.
 
 ## Årsavgrensning
 
-Næringsgrunnlaget er kvalifisert for kalenderåret 2026. SAF-T bruker sitt
-uttrykkelige skjema-/årsutvalg; prøvd åpning i 2027 gjør ikke ENK 2027
-kvalifisert. Ingen nye årssatser innføres som følge av denne gjennomgangen.
+Denne samlede regnskapsprøven gjelder kalenderåret 2026. Den senere
+[avgrensede 2027-beregningen](enk-2027.md) har egne prøver; full 2027-postliste
+avventes fortsatt. SAF-T har eget skjema-/årsutvalg. En prøvd åpning i et nytt
+år alene kvalifiserer ikke det årets skatteberegning eller næringsposter.
 Se [ENK-grunnlaget](enk-tax-basis.md) og [SAF-T](saft.md).
 
 Satsgrunnlaget kontrolleres mot Skatteetatens [MVA-satser](https://www.skatteetaten.no/satser/merverdiavgift/)

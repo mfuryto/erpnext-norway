@@ -23,8 +23,10 @@ leses fra de aktuelle kildene ved rapportkjøring, ikke lagres som kopier.
 Fakturaer, kreditnotaer, betalinger, avskrivningsbilag og avslutningsbilag
 skal fortsatt registreres på ERPNexts vanlige arbeidssteder.
 
-Omfanget er ett ENK uten ansatte, NOK og kalenderåret 2026. Rapporten gir
-årsgrunnlag til utfylling i Skatteetatens portal. Den omfatter samlesaldo a–d,
+Omfanget er ett ENK uten ansatte, NOK og kalenderår. 2026 har offisiell
+næringspostliste; [2027 har avgrenset beregningsgrunnlag](enk-2027.md) mens
+næringspostlisten avventes. 2027-rapporten varsler dette og lar postkodene stå
+tomme. Den gir ikke ferdig kvalifisert portalgrunnlag for 2027. Den omfatter samlesaldo a–d,
 individuelle saldoer e–i og tekniske installasjoner j per bygg, gevinst-/tapskonto,
 dokumenterte øvrige forskjeller, personinntektsgrunnlag og skatte-/formuesverdier.
 Ingen full personlig skatteberegning eller innsending er innført. Særnæringer,
@@ -120,6 +122,7 @@ ikke en egen «godkjent/levert»-status som kan skjule endringer i grunnlaget.
 og [foretaksmodellen](https://www.skatteetaten.no/rettskilder/type/handboker/skatte-abc/2025/e-5-enkeltpersonforetak--beregnet-personinntekt-foretaksmodellen/)
 er kildene for skillet mellom næringsresultat og personlige opplysninger.
 Årsrapporten bruker offisiell ENK-postliste for 2026, adskilt fra SAF-T.
+2027 gjenbruker beregnings- og kontogrunnlaget, men ingen 2026-postliste.
 Standardkoblinger gjelder bare eksakt opprinnelig kontonummer/navn/hovedgruppe.
 Egne koblinger settes i **Konto → Næringspost for norsk ENK**, med inntektsår.
 Brukte ukoblede kontoer vises med faktisk beløp og beskjed om vurdering; de utelates ikke.

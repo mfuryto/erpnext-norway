@@ -32,9 +32,11 @@ aksept er forskjellige milepæler.
   utføres av brukeren; direkte innsending er ikke bestilt.
 - [SAF-T](saft.md): eksport med årstilpassede lister, kontroll mot hovedbok,
   kilder og inngående/utgående saldo. Ikke en alternativ hovedbok.
-- [ENK](enk-tax-basis.md): næringsgrunnlag for kalenderåret 2026, skattemessige
-  saldi, dokumenterte årsopplysninger og native periodestenging. Ikke full
-  personlig skatteberegning eller automatisk innsending; 2027 er ikke kvalifisert.
+- [ENK](enk-tax-basis.md): næringsgrunnlag for 2026 og [avgrenset 2027-beregning](enk-2027.md),
+  skattemessige saldi, dokumenterte årsopplysninger og native periodestenging.
+  Ingen full personlig skatteberegning eller automatisk innsending. Offisiell
+  2027-næringspostliste mangler i kvalifisert kildegrunnlag; rapporten varsler
+  dette og bruker ikke 2026-koder som erstatning.
 - [EHF](ehf.md): Recommand er valgt transport. Eksisterende EDocument-generator
   og native ERPNext-faktura/nummer brukes. Brukeren har bekreftet faktura og
   kreditnota i playground med ERPNext-PDF vedlagt. Produksjon og faktisk
@@ -52,11 +54,13 @@ hovedplanens historiske nummerering nedenfor.
 1. Samlet regnskapsprøve og språk-/dokumentgjennomgang inngår nå i CI.
    PR og aktuelle kontroller må være bestått før promotering; se
    [prøvens omfang og begrensning](accounting-acceptance.md).
-2. Når tidligere aksesspunkt har frigitt registreringen: kvalifiser Recommand
+2. Fullfør 2027-næringspostene når offisiell årsliste er publisert og
+   kilde-/felt-/fortegnsprøve og native flyt er kvalifisert.
+3. Når tidligere aksesspunkt har frigitt registreringen: kvalifiser Recommand
    produksjonsoppsett og mottak. Ingen blinde gjentatte sendeforsøk.
-3. Faktisk utenlandsk faktura/kreditnota må prøves med registrert mottaker,
+4. Faktisk utenlandsk faktura/kreditnota må prøves med registrert mottaker,
    riktig profil og importkontroll før dette loves som ferdig leverandørflyt.
-4. Gjennomfør brukerens driftsaksept: gjeldende main, riktig foretak/bank,
+5. Gjennomfør brukerens driftsaksept: gjeldende main, riktig foretak/bank,
    rettigheter, faktisk backup/gjenoppretting og første ordinære bilag.
 
 ## Hovedplan: avtalt søndag 18. oktober kl. 18.44

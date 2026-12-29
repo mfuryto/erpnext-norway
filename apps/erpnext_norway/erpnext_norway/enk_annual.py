@@ -100,7 +100,9 @@ def complete_basis(doc, basis, accounts, pnl_amounts, trial_amounts, rows, start
         if row['account']:
             adjustments[row['account']] += row['amount']
     annual = []
-    issues = []
+    catalog = enk_catalog.fields(start.year)
+    missing_catalog = enk_catalog.unavailable_message(start.year)
+    issues = [missing_catalog] if missing_catalog else []
     posts = defaultdict(lambda: dict(book=ZERO, opening=ZERO, closing=ZERO, tax_opening=ZERO, tax_closing=ZERO,
         tax_assessed=True, accounts=[]))
     for name, account in sorted(accounts.items(), key=lambda pair: (pair[1].account_number or '', pair[0])):
@@ -133,7 +135,7 @@ def complete_basis(doc, basis, accounts, pnl_amounts, trial_amounts, rows, start
                 reason='Endring i dokumentert skatte-/bokført verdiforskjell', reference=value.reference))
             basis['tax_profit'] += amount
         balance_account = account.root_type in {'Asset', 'Liability', 'Equity'}
-        if not mapping:
+        if not mapping and catalog:
             issues.append('Næringspost må vurderes: ' + name)
         if balance_account and (opening or closing_value) and tax_closing is None:
             issues.append('Skatteverdi må vurderes: ' + name)
@@ -170,14 +172,13 @@ def complete_basis(doc, basis, accounts, pnl_amounts, trial_amounts, rows, start
     # adding the amount to taxable profit a second time.
     elk = {a.name for a in accounts.values() if (a.account_number, a.account_name) ==
         ('2068', 'Private kostnader til elektronisk kommunikasjon') and a.root_type == 'Equity'}
-    for voucher in {(r.voucher_type, r.voucher_no) for r in rows if r.account in elk}:
+    for voucher in ({(r.voucher_type, r.voucher_no) for r in rows if r.account in elk} if catalog else set()):
         lines = [r for r in rows if (r.voucher_type, r.voucher_no) == voucher]
         private = sum((number(r.debit)-number(r.credit) for r in lines if r.account in elk), ZERO)
         expense_lines = [r for r in lines if mappings.get(r.account) and mappings[r.account]['code']=='6995']
         credits = sum((number(r.credit)-number(r.debit) for r in expense_lines), ZERO)
         if not private or private != credits:
             continue
-        catalog = enk_catalog.fields(start.year)
         for code in ('6995', '6998'):
             label = catalog[('annenDriftskostnad', code)]['label']
             post = posts[('annenDriftskostnad', code, label)]

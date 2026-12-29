@@ -8,7 +8,7 @@ from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import frappe
 from frappe.utils import getdate
 from frappe.desk.query_report import run as run_report
-from erpnext_norway.enk_tax_rules import SaldoGroup, calculate_saldo_pool, calculate_gain_loss, RuleValidationError
+from erpnext_norway.enk_tax_rules import SaldoGroup, calculate_saldo_pool, calculate_gain_loss, RuleValidationError, SUPPORTED_YEARS
 from erpnext_norway.enk_assets import pool_key, INDIVIDUAL, native_asset, acquisition_allocations, sale_allocations
 
 FACTS = 'Norwegian Tax Facts'
@@ -34,11 +34,12 @@ def company_year(doc):
     company.check_permission('read')
     fy = frappe.get_doc('Fiscal Year', doc.fiscal_year)
     fy.check_permission('read')
+    start, end = getdate(fy.year_start_date), getdate(fy.year_end_date)
     if (company.country != 'Norway' or company.default_currency != 'NOK'
-            or getdate(fy.year_start_date) != date(2026, 1, 1)
-            or getdate(fy.year_end_date) != date(2026, 12, 31)):
-        frappe.throw('Næringsgrunnlaget er kvalifisert for norsk ENK uten ansatte, NOK og kalenderåret 2026.')
-    return company, getdate(fy.year_start_date), getdate(fy.year_end_date)
+            or start.year not in SUPPORTED_YEARS or start != date(start.year, 1, 1)
+            or end != date(start.year, 12, 31)):
+        frappe.throw('Næringsgrunnlaget krever norsk ENK uten ansatte, NOK og kalenderåret 2026 eller 2027.')
+    return company, start, end
 
 
 def accounts_for_pool(row, company):
@@ -58,7 +59,7 @@ def accounts_for_pool(row, company):
 
 
 def validate(doc):
-    company_year(doc)
+    _, _, end = company_year(doc)
     old = doc.get_doc_before_save()
     if old and (old.company != doc.company or old.fiscal_year != doc.fiscal_year):
         frappe.throw('Foretak og inntektsår kan ikke endres på lagrede skatteopplysninger.')
@@ -74,7 +75,7 @@ def validate(doc):
             frappe.throw('Individuell skattesaldo krever lenke til det native driftsmiddelet.')
         if row.get('asset'):
             asset = native_asset(row.asset, doc.company)
-            if getdate(asset.purchase_date).year > 2026:
+            if getdate(asset.purchase_date) > end:
                 frappe.throw('Driftsmiddelet er anskaffet etter inntektsåret.')
         if row.saldo_group in INDIVIDUAL | {'j'} and not (row.get('unit_reference') or '').strip():
             frappe.throw('Dokumenter driftsmiddelet eller bygget som saldoen gjelder.')
@@ -337,7 +338,7 @@ def collect(company, fiscal_year):
     book_assets = sum((money(trial_amounts.get(a.name, {}).get('closing_debit'))
         - money(trial_amounts.get(a.name, {}).get('closing_credit')) for a in accounts.values()
         if a.account_type in {'Fixed Asset', 'Accumulated Depreciation'}), ZERO)
-    basis = dict(document=doc.name, book_income=money(summary[0]['value']), book_expenses=money(summary[1]['value']),
+    basis = dict(document=doc.name, year=start.year, book_income=money(summary[0]['value']), book_expenses=money(summary[1]['value']),
         book_profit=book_profit, book_depreciation=money(book_depreciation), book_disposal=money(book_disposal),
         tax_depreciation=money(tax_depreciation), tax_income=money(tax_income), tax_profit=money(tax_profit),
         book_assets=book_assets, pools=pools, corrections=corrections,

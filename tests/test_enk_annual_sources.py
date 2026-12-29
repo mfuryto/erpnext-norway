@@ -1,5 +1,6 @@
 """Independent official 2026 catalogue and reused person-income examples."""
 import csv,hashlib,importlib.util,json,sys,types,unittest,xml.etree.ElementTree as ET
+from unittest.mock import patch
 from pathlib import Path
 from decimal import Decimal as D
 ROOT=Path(__file__).resolve().parents[1]/'apps/erpnext_norway/erpnext_norway'
@@ -38,3 +39,33 @@ class AnnualSourceTest(unittest.TestCase):
         self.assertEqual((negative.person_income,negative.remaining_negative_carryforward),(-5000,7000))
         zero=calc(D('2000'),Input(capital_return_base=D(0),carried_forward_negative=D('3000')))
         self.assertEqual((zero.person_income,zero.remaining_negative_carryforward),(0,1000))
+
+
+class Annual2027ScopeTest(unittest.TestCase):
+    def test_2027_never_falls_back_to_2026_even_with_saved_account_choices(self):
+        def reject(message):
+            raise ValueError(message)
+        fake = types.SimpleNamespace(throw=reject)
+        spec = importlib.util.spec_from_file_location('enk_catalog_scope_test', ROOT/'enk_catalog.py')
+        catalog = importlib.util.module_from_spec(spec)
+        with patch.dict(sys.modules, {'frappe': fake}):
+            spec.loader.exec_module(catalog)
+        self.assertEqual(len(catalog.fields(2026)), 131)
+        self.assertEqual(catalog.fields(2027), {})
+        # No defaults, stale mapping or database lookup is needed for an absent
+        # official catalogue: every account explicitly remains unclassified.
+        self.assertEqual(catalog.resolve({'saved-account': object()}, 2027), {'saved-account': None})
+        self.assertIn('Portalgrunnlaget for 2027 er ikke ferdig kvalifisert', catalog.unavailable_message(2027))
+        self.assertEqual(catalog.unavailable_message(2026), '')
+        with self.assertRaises(ValueError):
+            catalog.fields(2028)
+
+    def test_recorded_source_absence_is_separate_from_2026_provenance(self):
+        source = json.loads((ROOT/'enk_data/source.json').read_text())
+        scope = source['qualification_2027']
+        self.assertEqual(scope['catalogue_revision'], 'ab03685767677d6314c40258d82241ac3b0fc9de')
+        self.assertNotIn('2027_resultatregnskapOgBalanse.xml', scope['published_files'])
+        self.assertIn('2027_satserIFormuesOgInntektsskatt.xml', scope['published_files'])
+        self.assertEqual(len(scope['published_files']), 8)
+        self.assertFalse((ROOT/'enk_data/fields-2027.csv').exists())
+        self.assertEqual(source['source_path'], 'src/resources/kodeliste/2026/2026_resultatregnskapOgBalanse.xml')

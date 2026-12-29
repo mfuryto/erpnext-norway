@@ -1,6 +1,7 @@
 """Tax reconciliation, using native Profit and Loss and Trial Balance reports."""
 import frappe
 from erpnext_norway.enk_tax import collect
+from erpnext_norway.enk_catalog import unavailable_message
 
 
 def execute(filters=None):
@@ -85,13 +86,15 @@ def execute(filters=None):
             ('wealth', 'Formuesverdi før rabatt')]]
     columns += [dict(fieldname='source_type', label='Bilagstype', fieldtype='Link', options='DocType', width=150),
         dict(fieldname='source', label='Bilag', fieldtype='Dynamic Link', options='source_type', width=180)]
-    message = ('Årsgrunnlag for norsk ENK uten ansatte, NOK og 2026. Skatteopplysninger: '
+    message = (f"Årsgrunnlag for norsk ENK uten ansatte, NOK og {basis['year']}. Skatteopplysninger: "
         + frappe.utils.escape_html(basis['document']) + '. '
         'Næringspostene viser bokførte beløp; skattekorreksjonene vises i resultatavstemmingen. '
         'Kontolinjer bruker debet minus kredit; næringsposter følger postens fortegn. '
         'Tomme skatte-/formuesverdier er ikke vurdert. Formuesverdier er før portalens rabatt og gjeldsreduksjon. '
         'Skjerming krever dokumentert årsbeløp eller uttrykkelig valg om ikke å kreve fradrag. '
         'Dette er grunnlag for utfylling i Skatteetatens portal, ikke full personlig skatteberegning eller innsending.')
+    if unavailable_message(basis['year']):
+        message = unavailable_message(basis['year']) + ' ' + message
     summary = [dict(value=float(basis['book_profit']), label='Bokført årsresultat', datatype='Currency', currency='NOK'),
         dict(value=float(basis['tax_profit']), label='Beregnet næringsresultat', datatype='Currency', currency='NOK')]
     return columns, rows, message, None, summary
