@@ -56,7 +56,7 @@ Den isolerte native prøven har bekreftet:
 | Kunde og leverandør | 00011 og L-00021, adskilt fra visningsnavn. |
 | Tilbakerulling av ikke-committet opprettelse | Native teller rulles tilbake; neste forsøk får samme navn. |
 | Vanlig eier uten System Manager | Kan ikke endre Document Naming Rule. |
-| Slett tidligere lagret kladd etter at neste finnes | Tillates; F000042 forsvinner mens F000043 beholdes. Bevaringsgap. |
+| Slett tidligere lagret kladd etter at neste finnes | Tillates; F000042 forsvinner mens F000043 beholdes. Fra app 0.4.45 beholdes denne native kladdflyten, se [kladdflyten](draft-lifecycle.md). |
 | Amendment av kansellert kreditnota | K000008-1, fordi amendment går foran navngivingsregelen. Må avklares mot ønsket nummerflyt. |
 | Slett privat vedlegg på bokført faktura med native vern | Administrator avvises før filen fjernes fra disk. |
 | Slett vedlegg på kansellert faktura | Administrator får lov; filen fjernes. Bevaringsgap. |

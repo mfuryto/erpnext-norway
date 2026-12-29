@@ -27,7 +27,7 @@ avviser utskifting etter at foretaket har bokførte transaksjoner.
 | Kontoplan | Native kontooppretting og Chart of Accounts Importer | Norsk mal med 745 kontonumre, riktige standardkontoer og bevarte senere valg. [Oppsett og kilde](norwegian-chart.md). |
 | Salg, kjøp og bank | Faktura, retur, Payment Entry, Bank Transaction og reconcile_vouchers | Ingen ny fakturaflate eller avstemmingsmotor. [Samlet prøve](accounting-acceptance.md) følger samme bilag til rapporter og gjenoppretting. |
 | MVA | Item Tax Template, avgiftsrader, Item Wise Tax Detail og ordinære bilag | Daterte norske behandlingsvalg, fradrag, import/eksport, avstemt [MVA-grunnlag](vat-plan.md) og oppgjør. Portalinnsending utføres av brukeren. |
-| Nummer | Document Naming Rule og native transaksjonelle tellere | Bevaring av utstedte numre/kladder og vern mot omdøping; ingen ekstra nummerseriemotor. |
+| Nummer | Document Naming Rule og native transaksjonelle tellere | Bevaring av bokførte/kansellerte dokumenter og vern mot omdøping; native kladdsletting og ingen ekstra nummerseriemotor. |
 | Dokumentbevaring | Native filer, tilgang og protect_attached_files | Vern mot påviste frakoblings-/overskrivingsgap. Private PDF-originaler fra native utskrift bevares. [Dokumentomfang](sales-documents.md). |
 | Dokument-/skjermspråk | Native oversettelser, Print Format, språkvalg og Desk | Målrettet bokmålskatalog, nb/en-dokumenter og dokumenterte navigasjonsgap. [Språkdekning](language.md), ikke løfte om at alle moduler er fullstendig oversatt. |
 | Kunde/leverandør | Native navngiving og partskontoer | Nummer-/visningsnavn holdes fra hverandre; ingen parallelt kunderegister. |

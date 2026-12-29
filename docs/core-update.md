@@ -17,7 +17,8 @@ rapportering, oversettelse og dokumentbevaring.
 ERPNext AccountsController.on_trash beskytter nå kansellerte bilag når
 Accounts Settings.enable_immutable_ledger er aktivert. Appen lar denne ordinære
 controller-kjeden håndtere avvisningen. Appvernet behøves fortsatt når innstillingen
-er av, for nummererte fakturakladder og for tilbud. Det eksisterende filvernet
+er av og for bokførte/kansellerte tilbud. Fra app 0.4.45 bruker faktura- og
+kreditnotakladder kjernens sletting, se [kladdflyten](draft-lifecycle.md). Det eksisterende filvernet
 dekker fortsatt frakobling, overskriving og kansellerte bilagsvedlegg.
 Ingen innstillinger slås automatisk på eller av. Kjernefilene endres ikke.
 Nye native tekster om import, rabatt, utskriftsformat og systeminnstillinger

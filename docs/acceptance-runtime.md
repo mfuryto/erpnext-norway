@@ -48,8 +48,9 @@ produksjonsverktøyet til backup før image-/konfigurasjonsendring, installasjon
 og native migrering av den tomme testinstansen. Samme modul-, kontoplan-,
 regnskaps- og eierprøver gjentas med appen aktiv.
 
-Appprøven kontrollerer native F/K, partskoder og startnummer, avvisning av sletting,
-omdøping, endret returtype og nullstilling/overstyring av brukt serie. Manuelle
+Appprøven kontrollerer native F/K, partskoder og startnummer, native sletting av
+faktura-/kreditnotakladder og avvisning av sletting av bokførte/kansellerte dokumenter.
+Omdøping, endret returtype og nullstilling/overstyring av brukt serie avvises fortsatt. Manuelle
 importnumre skal ikke omgå appens serie. Eksisterende brukt register uten appregel
 skal ikke få en ny erstatningsserie ved migrering.
 

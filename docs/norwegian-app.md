@@ -10,7 +10,7 @@ Norsk regnskapsmessig produksjonsaksept er fortsatt avgrenset av de øvrige gape
 
 | Påvist native gap | Løsning |
 | --- | --- |
-| Lagret fakturakladd kan slettes etter at neste nummer finnes | Bevar Sales Invoice, også kladder. Omdøping og bytte av foretak/returtype etter lagring avvises. |
+| Lagret faktura- eller kreditnotakladd | Fra 0.4.45 brukes native sletting med rettigheter, koblingskontroll og Deleted Document. Bokførte/kansellerte dokumenter bevares. |
 | Native amendment gir suffiks før nummereringsregelen | Ny faktura/kreditnota med eksisterende nummerserie brukes; amendment av Sales Invoice avvises. Kansellert original beholdes. |
 | Beskyttet vedlegg kan frakobles, bytte URL eller gjøres offentlig | Før validering kontrolleres lagret referanse og filidentitet på bokførte/kansellerte regnskapsbilag. |
 | Native sletting tillates på kansellert dokument | En kooperativ Frappe-utvidelse avviser før den native metoden kan fjerne filen. |
@@ -46,8 +46,9 @@ radlås. Samtidige transaksjoner kan få en native konflikt; et nytt lagringsfor
 etter tilbakerulling skal bevare sekvensen. Ingen egen teller eller utstedelsesjournal legges til. Native Data Import med angitt
 fakturanummer avvises når appens salgsserie finnes; et importnavn skal ikke omgå serien.
 
-En lagret ubrukt fakturakladd beholdes som kladd med sitt nummer. Bruk native
-kommentar for å forklare hvorfor den ikke fullføres. En allerede brukt ekstern
+En lagret ubrukt faktura- eller kreditnotakladd kan slettes gjennom kjernen.
+[Kladdflyten](draft-lifecycle.md) bevarer native rettigheter, koblingskontroll og
+slettelogg. Sletting kan etterlate nummerhull; appen fyller eller nullstiller dem ikke. En allerede brukt ekstern
 serie må vurderes før eventuell overgang til appens standard; appen gjetter
 ikke startnummer eller endrer eksisterende identifikatorer.
 
