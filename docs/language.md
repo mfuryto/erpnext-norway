@@ -183,3 +183,12 @@ i samme katalog. Ingen DOM-tekstbytter, ny meny eller endret kjernefil.
 Modulnøkler, ruter, ikoner, rekkefølge og brukerens egne navn beholdes.
 Kjernens JavaScript-resolver og renderer brukes uendret i begge språk. Nettleserprøven kontrollerer
 faktisk tekst, navigasjon og egne etiketter i den native applinjen.
+
+## Samlet sluttgjennomgang
+
+Den native katalogkontrollen omfatter nå også alle dokumenttyper i den norske
+appen og Code List/Common Code, ikke bare det eldre utvalget av kjerneskjemaer.
+Lovbestemte saldogruppekoder a–j beholdes som koder. Gjennomgangen legger ikke
+inn nye oversettelser der kjernen eller appens eksisterende katalog allerede
+dekker teksten. De faktiske meny-, hjemskjerm-, bank- og dokumentspråkprøvene
+i nettleseren beholdes; katalogdekning alene er fortsatt ikke full språkaksept.

@@ -3,7 +3,9 @@ import os
 import frappe
 from frappe.translate import get_all_translations
 
-DOCTYPES = ('Account',
+DOCTYPES = ('Code List',
+ 'Common Code',
+ 'Account',
  'Accounting Period',
  'Accounts Settings',
  'Address',
@@ -253,11 +255,14 @@ try:
     catalog = get_all_translations('nb')
     missing = []
     checked = 0
-    for doctype in DOCTYPES:
+    app_types = frappe.get_all('DocType', filters={'module': 'ERPNext Norway'}, pluck='name')
+    doctypes = sorted(set(DOCTYPES) | set(app_types))
+    for doctype in doctypes:
         meta = frappe.get_meta(doctype)
         for field in meta.fields:
             texts = [field.label, field.description]
-            if field.fieldtype == 'Select':
+            # Statutory saldo-group identifiers are codes, not English words.
+            if field.fieldtype == 'Select' and (doctype, field.fieldname) != ('Norwegian Tax Pool', 'saldo_group'):
                 texts.extend((field.options or '').split('\n'))
             for source in texts:
                 if not source or source in TECHNICAL:
@@ -271,6 +276,6 @@ try:
     assert frappe._('Rate', lang='nb', context='Item Price') == 'Enhetspris'
     # Native currency rates still retain their distinct meaning.
     assert frappe._('Exchange Rate', lang='nb') != 'Enhetspris'
-    print(f'PASS native NB metadata catalog: {len(DOCTYPES)} DocTypes, {checked} field/help/option texts, VAT=MVA')
+    print(f'PASS native NB metadata catalog: {len(doctypes)} DocTypes, {checked} field/help/option texts, VAT=MVA')
 finally:
     frappe.destroy()

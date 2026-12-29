@@ -25,7 +25,12 @@ from erpnext.accounts.doctype.bank_reconciliation_tool.bank_reconciliation_tool 
 from erpnext.accounts.report.profit_and_loss_statement.profit_and_loss_statement import execute as profit_report
 
 
-COMPANY = "Runtime Norwegian Example"
+INTEGRATED = os.environ.get("ERP_ACCOUNTING_SCENARIO") == "integrated"
+COMPANY = "Runtime Integrated Example" if INTEGRATED else "Runtime Norwegian Example"
+ABBR = "RIE" if INTEGRATED else "RNE"
+OWNER = "runtime-integrated@example.invalid" if INTEGRATED else "runtime-owner@example.invalid"
+PREFIX = "Runtime integrated" if INTEGRATED else "Runtime Norwegian"
+ITEM = "RUNTIME-INTEGRATED-SERVICE" if INTEGRATED else "RUNTIME-NO-SERVICE"
 DAY = "2026-10-18"
 
 
@@ -44,7 +49,7 @@ def check_ledger(document, expected, accounts):
 
 def run():
     company = frappe.get_doc({
-        "doctype": "Company", "company_name": COMPANY, "abbr": "RNE", "country": "Norway",
+        "doctype": "Company", "company_name": COMPANY, "abbr": ABBR, "country": "Norway",
         "default_currency": "NOK", "create_chart_of_accounts_based_on": "Standard Template",
         "chart_of_accounts": "Standard", "enable_perpetual_inventory": 0,
     }).insert()
@@ -86,22 +91,22 @@ def run():
     company.save()
     cost_center = company.cost_center
 
-    customer = frappe.get_doc({"doctype": "Customer", "customer_name": "Runtime Norwegian Customer",
+    customer = frappe.get_doc({"doctype": "Customer", "customer_name": PREFIX + " Customer",
                                "customer_type": "Company", "customer_group": "Commercial", "territory": "Norway"}).insert()
-    supplier = frappe.get_doc({"doctype": "Supplier", "supplier_name": "Runtime Norwegian Supplier",
+    supplier = frappe.get_doc({"doctype": "Supplier", "supplier_name": PREFIX + " Supplier",
                                "supplier_type": "Company", "supplier_group": "Services"}).insert()
     item = frappe.get_doc({
-        "doctype": "Item", "item_code": "RUNTIME-NO-SERVICE", "item_name": "Synthetic service or licence",
+        "doctype": "Item", "item_code": ITEM, "item_name": "Synthetic service or licence",
         "item_group": "Services", "stock_uom": "Nos", "is_stock_item": 0,
         "item_defaults": [{"company": COMPANY, "income_account": accounts["3020"],
                            "expense_account": accounts["4500"]}],
     }).insert()
-    bank = frappe.get_doc({"doctype": "Bank", "bank_name": "Runtime Norwegian Bank"}).insert()
-    bank_account = frappe.get_doc({"doctype": "Bank Account", "account_name": "Runtime current account",
+    bank = frappe.get_doc({"doctype": "Bank", "bank_name": PREFIX + " Bank"}).insert()
+    bank_account = frappe.get_doc({"doctype": "Bank Account", "account_name": "Runtime integrated current account" if INTEGRATED else "Runtime current account",
                                    "bank": bank.name, "company": COMPANY, "account": accounts["1920"],
                                    "is_company_account": 1}).insert()
     owner = frappe.get_doc({
-        "doctype": "User", "email": "runtime-owner@example.invalid", "first_name": "Runtime Owner",
+        "doctype": "User", "email": OWNER, "first_name": "Runtime Owner",
         "send_welcome_email": 0, "user_type": "System User",
         "roles": [{"role": role} for role in ("Accounts Manager", "Sales Manager", "Purchase Manager", "Stock Manager")],
     }).insert()
