@@ -74,6 +74,9 @@ class UpdateCommand(unittest.TestCase):
     def test_fetches_current_main_and_uses_updated_builder_from_any_directory(self):
         self.git('switch', '-c', 'staging', cwd=self.checkout)
         self.builder('current-image')
+        entry = self.author / 'scripts/update.sh'
+        entry.write_text(entry.read_text().replace('# Update the existing deployment',
+            '# Updated entry point\n' + '# New header\n' * 1000 + '# Update the existing deployment'))
         self.publish('Current main image')
         result = self.run_update()
         self.assertEqual(result.returncode, 0, result.stderr)
