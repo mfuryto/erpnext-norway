@@ -83,8 +83,3 @@ def preserve_submission(doc, method=None):
     # Pass this exact native original to the following EHF submission hook.
     # A transient reference avoids guessing among customer-uploaded attachments.
     doc.flags.norway_submission_pdf = save_file(filename, content, doc.doctype, doc.name, is_private=1)
-
-
-def guard_quotation_rename(doc, method=None, *args, **kwargs):
-    if doc.docstatus in (1, 2):
-        frappe.throw(frappe._("The submitted document number must be retained."))

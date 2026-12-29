@@ -50,15 +50,19 @@ regnskaps- og eierprøver gjentas med appen aktiv.
 
 Appprøven kontrollerer native F/K, partskoder og startnummer, native sletting av
 faktura-/kreditnotakladder og avvisning av sletting av bokførte/kansellerte dokumenter.
-Omdøping, endret returtype og nullstilling/overstyring av brukt serie avvises fortsatt. Manuelle
+Kladdens foretak/returtype kan endres når native kontroller er oppfylt. Omdøping
+av fakturanummer og nullstilling/overstyring av brukt fakturaserie avvises. Andre
+nummerserier følger native administratorrettigheter. Manuelle
 importnumre skal ikke omgå appens serie. Eksisterende brukt register uten appregel
 skal ikke få en ny erstatningsserie ved migrering.
 
 Vanlig eier og Administrator prøver File-API for sletting, frakobling, URL-/navn-
 og privatstatusendring. Originalbyte kontrolleres etter avvisning. Overskriving
 via delt fil-URL og ny File uten opprinnelig ID prøves også. Nye vedlegg og retting
-av kladdvedlegg tillates. Native kansellering fungerer; sletting av kansellert
-bilag/vedlegg og faktura-amendment med suffiks avvises.
+av kladdvedlegg tillates. Native kansellering og amendment fungerer, både med
+automatisk suffiks og neste ordinære nummer etter Document Naming Settings.
+Kansellert original og referanse beholdes; sletting av kansellert bilag/vedlegg
+avvises med Immutable Ledger både på og av.
 
 To samtidige uavhengige native sesjoner prøves med seks fakturakladder. En native
 konflikt kan kreve et nytt lagringsforsøk etter rollback. Resultatet må være seks

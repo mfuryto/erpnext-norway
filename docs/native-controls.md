@@ -57,7 +57,7 @@ Den isolerte native prøven har bekreftet:
 | Tilbakerulling av ikke-committet opprettelse | Native teller rulles tilbake; neste forsøk får samme navn. |
 | Vanlig eier uten System Manager | Kan ikke endre Document Naming Rule. |
 | Slett tidligere lagret kladd etter at neste finnes | Tillates; F000042 forsvinner mens F000043 beholdes. Fra app 0.4.45 beholdes denne native kladdflyten, se [kladdflyten](draft-lifecycle.md). |
-| Amendment av kansellert kreditnota | K000008-1, fordi amendment går foran navngivingsregelen. Må avklares mot ønsket nummerflyt. |
+| Amendment av kansellert kreditnota | K000008-1, fordi amendment går foran navngivingsregelen. Fra 0.4.46 tillates native amendment, også kjernens valg «Default Naming». |
 | Slett privat vedlegg på bokført faktura med native vern | Administrator avvises før filen fjernes fra disk. |
 | Slett vedlegg på kansellert faktura | Administrator får lov; filen fjernes. Bevaringsgap. |
 | Frakoble beskyttet vedlegg med ordinær File.save | Tillates. Bevaringsgap. |
@@ -76,3 +76,9 @@ Den [minimale norske appen](norwegian-app.md) gjenbruker de prøvde native funks
 og lukker de beskrevne slette-/frakoblingshullene i støttet dokumentflyt. Baselineprøven
 ovenfor beholdes mot uendret kjerne; en separat appprøve verifiserer avvisning,
 tillatte rettelser, native kansellering, samtidighet og eksportert restore.
+
+Oppfølging i 0.4.46 mot låst ERPNext 16.52.1 / Frappe 16.53.0:
+[sperregjennomgangen](guard-review.md) erstatter tidligere antakelse om at
+automatisk amendment-suffiks i seg selv var et norsk gap. Native kladdredigering,
+amendment, konfigurasjon av andre serier og slettesperre for bokførte dokumenter
+brukes direkte. Fakturanummer- og originalvern beholdes ved påviste native hull.

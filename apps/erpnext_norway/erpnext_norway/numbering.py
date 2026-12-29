@@ -23,22 +23,14 @@ def prevent_rename(doc, method=None, *args, **kwargs):
     frappe.throw(_("The saved invoice number must be retained."))
 
 
-def guard_invoice_identity(doc, method=None):
-    if doc.is_new():
-        if doc.amended_from:
-            frappe.throw(_("Use a new invoice or credit note with the next native number. Keep the cancelled original and its reference."))
-        return
-    previous = frappe.db.get_value("Sales Invoice", doc.name, ["company", "is_return", "amended_from"], as_dict=True)
-    if previous and any((previous.get(field) or "") != (doc.get(field) or "") for field in previous):
-        frappe.throw(_("The company and document type of a numbered invoice cannot be changed. Keep the draft and create the correct document."))
-
-
 def rule_is_used(doc):
     targets = {doc.document_type}
     if not doc.is_new():
         targets.add(frappe.db.get_value("Document Naming Rule", doc.name, "document_type"))
     for doctype in targets:
-        if doctype and frappe.db.exists(doctype, {}):
+        # The Norwegian invoice-number requirement does not justify freezing
+        # quotation, customer or supplier naming configuration.
+        if doctype == "Sales Invoice" and frappe.db.exists(doctype, {}):
             if any(spec[0] == doctype and frappe.db.exists("Document Naming Rule", name) for name, spec in RULES.items()):
                 return True
     return False
