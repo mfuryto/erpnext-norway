@@ -38,7 +38,7 @@ frakt-, retur-, lager-, driftsmiddel- og nettleserprøver dekker adapterens
 | Område / appkode | Eksisterende funksjon som brukes | Gjenværende tillegg og begrunnelse |
 | --- | --- | --- |
 | Kontoplan: `chart.py`, byggedata | `create_charts`, native malvalg/trevisning og Company-defaults | 745 norske kontokoder/navn er data. Kjernen søker maler i sin egen mappe og eksponerer ikke en ekstern malprovider. Referanse til datafil og smal Company-utvidelse sender data til kjernen; ingen egen kontoimportør. |
-| Nummerering: `numbering.py`, `setup.py` | Document Naming Rule, native teller og transaksjonell radlås | Ingen egen teller. Vernet avviser sletting/omdøping, nullstilling og endret identitet som de dokumenterte kjerneprøvene tillater. Native amendment bruker suffiks før nummerregelen; appen krever ny ordinær faktura/kreditnota. |
+| Nummerering: `numbering.py`, `setup.py` | Document Naming Rule, native teller og transaksjonell radlås | Ingen egen teller. Fra 0.4.45 brukes native sletting av faktura-/kreditnotakladder. Vernet beholder bokførte/kansellerte bilag og avviser omdøping, nullstilling og endret identitet. Native amendment bruker suffiks før nummerregelen; appen krever ny ordinær faktura/kreditnota. |
 | Vedlegg: `preservation.py` | File, privat tilgang og `protect_attached_files` via Property Setter | Kjernen verner innsendte vedlegg mot sletting. Tillegget dekker kansellerte bilag, frakobling og endring/overskriving som standardegenskapen ikke dekker. Utvidelsen delegerer filskriving til kjernen. |
 | Språk: `translations/nb.csv`, `tax_names.py` | Native oversettelseskatalog, oversettelseskontekst og lenkeoppdaterende `rename_doc` | Oversettelsesdata og retting av eksakte seednavn. Ingen egen oversettelsesmotor eller tekstbytte i DOM. Eksplisitte brukerdefinerte navn beholdes. |
 | Salgsdokumenter: `printing.py`, Jinja-mal | Print Format, `get_print`, `save_file`, native språkfelt, formatering, avgiftsutskrift og bankvalg | Norsk/engelsk malinnhold og privat PDF ved innsending. Vanlig utskrift gjengir dagens opplysninger; den er ikke en bevart original ved innsending. Ingen ny filoppbevaring eller utskriftsmotor. |
@@ -104,7 +104,7 @@ Direkte kontrollprøver under gjennomgangen bekreftet også:
 Oppfølging ved ERPNext 16.52.1 / Frappe 16.53.0: native AccountsController
 avviser nå sletting av kansellerte bilag med Immutable Ledger aktivert. Fra
 app 0.4.7 brukes dette vernet direkte. Appvernet beholdes når innstillingen er
-av og for nummererte kladder/tilbud; filgapene består. Se core-update.md.
+av og for bokførte/kansellerte tilbud; filgapene består. Fra 0.4.45 følger kladder native sletting, se draft-lifecycle.md og core-update.md.
 
 App 0.4.8 viderefører native omvendt avgift gjennom samme fradragsadapter som
 innenlands. Tillegget konfigurerer 2704/2714, Add/Deduct og norske koder i

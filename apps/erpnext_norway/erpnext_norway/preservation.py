@@ -79,6 +79,6 @@ class RetainedDocumentMixin:
             if is_immutable_ledger_enabled():
                 # ERPNext 16.52 now protects these cancelled documents itself.
                 return parent()
-        if self.docstatus in (1, 2) or self.doctype == "Sales Invoice":
+        if self.docstatus in (1, 2):
             frappe.throw(_("Keep this accounting document to preserve its number and documentation. Use the standard cancellation or credit note when applicable."))
         return parent() if parent else None

@@ -21,7 +21,8 @@ aksept er forskjellige milepæler.
 ## Gjeldende leveranse
 
 - [Dokumenter](sales-documents.md): norsk/engelsk tilbud, faktura og kreditnota,
-  native nummerering og private PDF-originaler. Bokførte originaler omskrives ikke.
+  native nummerering og private PDF-originaler. Fra 0.4.45 bruker faktura-/kreditnotakladder
+  [native sletting](draft-lifecycle.md); bokførte/kansellerte dokumenter og originaler bevares.
 - [Språk](language.md): målrettet bokmålskatalog, native menyer, hjemskjermer,
   venstre applinje og datovelger. Ingen påstand om full oversettelse av alle moduler.
 - [Foretak](norwegian-chart.md): norsk kontoplan, standardkontoer og faktisk

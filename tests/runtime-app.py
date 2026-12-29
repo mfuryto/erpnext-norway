@@ -20,8 +20,9 @@ def rejected(action):
     frappe.db.savepoint('rejected_app_operation')
     try:
         action()
-    except (frappe.ValidationError, frappe.PermissionError):
+    except (frappe.ValidationError, frappe.PermissionError) as error:
         frappe.db.rollback(save_point='rejected_app_operation')
+        return error
     else:
         raise AssertionError('Expected preservation rejection')
 
@@ -76,16 +77,43 @@ try:
         draft = frappe.copy_doc(sale).insert()
         later = frappe.copy_doc(sale).insert()
         assert (draft.name, later.name) == ('F000042', 'F000043')
-        rejected(draft.delete)
-        frappe.local.lang = 'nb'
-        try:
-            draft.delete()
-        except frappe.ValidationError as error:
-            assert 'Bevar regnskapsbilaget' in str(error), str(error)
-        else:
-            raise AssertionError('Expected translated preservation error')
-        frappe.local.lang = 'en'
+        deleted_name = draft.name
+        temporary = save_file('discarded-draft.txt', b'Draft-only attachment',
+                              'Sales Invoice', draft.name, is_private=1)
+        temporary_path = Path(temporary.get_full_path())
+        frappe.set_user('runtime-owner@example.invalid')
+        draft.delete()
+        assert not frappe.db.exists('Sales Invoice', deleted_name)
+        assert not frappe.db.exists('File', temporary.name) and not temporary_path.exists()
+        assert frappe.db.exists('Sales Invoice', later.name)
+        assert frappe.db.get_value('Document Naming Rule', 'Norway Sales Invoice', 'counter') == 43
+        frappe.set_user('Administrator')
+        assert frappe.db.exists('Deleted Document', {
+            'deleted_doctype': 'Sales Invoice', 'deleted_name': deleted_name})
+        # Desk uses the native client delete API; credit notes share this DocType.
+        credit_draft = frappe.copy_doc(sale)
+        credit_draft.is_return = 1
+        credit_draft.return_against = None
+        for item in credit_draft.items:
+            item.qty = -abs(item.qty)
+        credit_draft.insert()
+        from frappe.client import delete
+        frappe.set_user('runtime-owner@example.invalid')
+        delete('Sales Invoice', credit_draft.name)
+        assert not frappe.db.exists('Sales Invoice', credit_draft.name)
+        frappe.set_user('Administrator')
+        assert frappe.db.exists('Deleted Document', {
+            'deleted_doctype': 'Sales Invoice', 'deleted_name': credit_draft.name})
+        draft = later
+        frappe.set_user('Guest')
+        rejected(lambda: frappe.delete_doc('Sales Invoice', draft.name))
+        frappe.set_user('Administrator')
         assert frappe.db.exists('Sales Invoice', draft.name)
+        frappe.local.lang = 'nb'
+        error = rejected(lambda: sale.run_method('on_trash'))
+        assert 'Bevar regnskapsbilaget' in str(error), str(error)
+        frappe.local.lang = 'en'
+        print('PASS native owner/Desk deletion of invoice and credit drafts, draft attachments and Deleted Document; remaining number/counter retained; Guest and posted deletion rejected')
         from frappe.model.rename_doc import rename_doc
         rejected(lambda: rename_doc('Sales Invoice', draft.name, 'MANUAL-NUMBER', force=True))
         altered = frappe.get_doc('Sales Invoice', draft.name)
@@ -111,7 +139,7 @@ try:
             rejected(manual.insert)
         finally:
             frappe.flags.in_import = False
-        print('PASS native F/K and party numbering; retained drafts, rename/type/counter guards and rollback')
+        print('PASS native F/K and party numbering; draft deletion, rename/type/counter guards and rollback')
         frappe.db.savepoint('used_legacy_register')
         frappe.delete_doc('Document Naming Rule', 'Norway Quotation')
         customer = frappe.get_doc('Customer', {'customer_name': 'Runtime Norwegian Customer'})
@@ -148,6 +176,11 @@ try:
         rejected(lambda: frappe.get_doc('File', attachment.name).save_file(content=b'Altered', overwrite=True))
         shared = attachment.create_attachment_copy('Sales Invoice', draft.name)
         rejected(lambda: shared.save_file(content=b'Altered through shared draft', overwrite=True))
+        assert original_path.read_bytes() == original_bytes
+        disposable = frappe.copy_doc(sale).insert()
+        attachment.create_attachment_copy('Sales Invoice', disposable.name)
+        disposable.delete()
+        assert frappe.db.exists('File', attachment.name)
         assert original_path.read_bytes() == original_bytes
         replacement = frappe.get_doc({'doctype': 'File', 'file_name': attachment.file_name,
             'is_private': 1, 'content': b'Overwrite without existing File ID'})
@@ -190,15 +223,16 @@ try:
             frappe.db.set_single_value('Accounts Settings', 'enable_immutable_ledger', enabled)
             frappe.db.value_cache.clear()
             assert bool(is_immutable_ledger_enabled()) == bool(enabled)
-            try:
-                # Invoke the real controller chain before any delete/link checks.
-                journal.run_method('on_trash')
-            except frappe.ValidationError as error:
-                expected = ('Cancelled transactions cannot be deleted' if enabled else
-                            'Keep this accounting document')
-                assert expected in str(error), str(error)
-            else:
-                raise AssertionError('Cancelled journal deletion was permitted')
+            for document in (journal, credit):
+                try:
+                    # Exercise the controller chain before delete/link checks.
+                    document.run_method('on_trash')
+                except frappe.ValidationError as error:
+                    expected = ('Cancelled transactions cannot be deleted' if enabled else
+                                'Keep this accounting document')
+                    assert expected in str(error), str(error)
+                else:
+                    raise AssertionError('Cancelled document deletion was permitted')
         frappe.db.set_single_value('Accounts Settings', 'enable_immutable_ledger', original_immutable)
         frappe.db.value_cache.clear()
         rejected(lambda: frappe.delete_doc('Journal Entry', journal.name, force=True))
@@ -216,7 +250,7 @@ try:
         frappe.db.commit()
         print('PASS idempotent native setup preserves used counters and original evidence for restore')
         # Two independent database sessions contend on the SAME native rule.
-        # Keep the resulting drafts: preserving their sequence is the intended behaviour.
+        # Keep these concurrency probes to verify their sequence after restore.
         import concurrent.futures
         import json
         import subprocess
