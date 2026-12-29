@@ -88,11 +88,11 @@ def execute(filters=None):
         dict(fieldname='source', label='Bilag', fieldtype='Dynamic Link', options='source_type', width=180)]
     message = (f"Årsgrunnlag for norsk ENK uten ansatte, NOK og {basis['year']}. Skatteopplysninger: "
         + frappe.utils.escape_html(basis['document']) + '. '
-        'Næringspostene viser bokførte beløp; skattekorreksjonene vises i resultatavstemmingen. '
+        'Rapporten viser bokførte beløp og skattekorreksjoner i resultatavstemmingen. '
         'Kontolinjer bruker debet minus kredit; næringsposter følger postens fortegn. '
         'Tomme skatte-/formuesverdier er ikke vurdert. Formuesverdier er før portalens rabatt og gjeldsreduksjon. '
         'Skjerming krever dokumentert årsbeløp eller uttrykkelig valg om ikke å kreve fradrag. '
-        'Dette er grunnlag for utfylling i Skatteetatens portal, ikke full personlig skatteberegning eller innsending.')
+        'Dette er et beregningsgrunnlag, ikke full personlig skatteberegning eller innsending.')
     if unavailable_message(basis['year']):
         message = unavailable_message(basis['year']) + ' ' + message
     summary = [dict(value=float(basis['book_profit']), label='Bokført årsresultat', datatype='Currency', currency='NOK'),
