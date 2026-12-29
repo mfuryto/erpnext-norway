@@ -2,9 +2,10 @@
 
 Norsk tilpasning for ERPNext, med vekt på vanlig arbeidsflyt og gjenbruk av standardfunksjoner.
 
-**Status:** Driftsgrunnlag og første minimale norske app for dokumentvern og native
-nummeroppsett. Ikke godkjent for ordinær norsk bokføring. Standard Compose bruker
-fortsatt kjernen; appen aktiveres gjennom den særskilte oppdateringsrutinen.
+**Status:** Ekstern norsk app med dokumentbevaring, språk, kontoplan, MVA,
+SAF-T, ENK-grunnlag for 2026 og EHF via Recommand. Teknisk kvalifisering og
+brukerens regnskapsmessige produksjonsaksept er forskjellige milepæler.
+Se [gjeldende status og gjenstående aksept](docs/handover.md).
 
 - Vedvarende Docker Compose-oppsett med data under prosjektets private `data/`-mappe.
 - Native ERPNext-backup med privat driftskonfigurasjon og prøvd gjenoppretting.
@@ -19,9 +20,9 @@ fortsatt kjernen; appen aktiveres gjennom den særskilte oppdateringsrutinen.
   linjefradrag, rapportgrunnlag og oppgjør. [Samlet MVA-plan](docs/vat-plan.md)
   viser prøvd omfang og åpne gap.
 - [ENK: eiertransaksjoner og årsgrunnlag](docs/enk-year-end.md) og [skattesaldo og næringsgrunnlag](docs/enk-tax-basis.md) med eksisterende
-  bilag, årsrapporter og periodestenging. Norsk skattemessig årsgrunnlag videreføres separat.
+  bilag, årsrapporter og periodestenging. Årsgrunnlaget er kvalifisert for kalenderåret 2026.
 - Klargjøring før portbytte og stopp av tidligere installasjon uten sletting.
-- Plan for norsk kontoplan, MVA, dokumentkrav, SAF-T, EHF og årsgrunnlag.
+- [SAF-T](docs/saft.md), [EHF via Recommand](docs/ehf.md) og [samlet regnskapsprøve](docs/accounting-acceptance.md).
 - ERPNext-kjernen først; tillegg brukes som referanser, ikke som automatisk produktgrunnlag.
 
 Se [installasjon og overgang](docs/runtime.md), [plan og overlevering](docs/handover.md)
