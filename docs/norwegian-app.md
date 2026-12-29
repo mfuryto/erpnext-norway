@@ -11,7 +11,7 @@ Norsk regnskapsmessig produksjonsaksept er fortsatt avgrenset av de øvrige gape
 | Påvist native gap | Løsning |
 | --- | --- |
 | Lagret faktura- eller kreditnotakladd | Fra 0.4.45 brukes native sletting med rettigheter, koblingskontroll og Deleted Document. Bokførte/kansellerte dokumenter bevares. |
-| Native amendment gir suffiks før nummereringsregelen | Ny faktura/kreditnota med eksisterende nummerserie brukes; amendment av Sales Invoice avvises. Kansellert original beholdes. |
+| Native amendment og kladdredigering | Fra 0.4.46 brukes kjernens flyt og Document Naming Settings uten egen identitetslås. Kansellert original og native referanse beholdes. |
 | Beskyttet vedlegg kan frakobles, bytte URL eller gjøres offentlig | Før validering kontrolleres lagret referanse og filidentitet på bokførte/kansellerte regnskapsbilag. |
 | Native sletting tillates på kansellert dokument | En kooperativ Frappe-utvidelse avviser før den native metoden kan fjerne filen. |
 | Native filskriving kan skje før validering | Kontroller før native save_file, også ved delt fil-URL. Selve lagringen delegeres til kjernen. |
@@ -39,12 +39,14 @@ leverandørkoder. Ingen reelle foretak, kontoer eller bilag opprettes av appen.
 Et brukt register eller eksisterende regel overtas ikke automatisk.
 
 System Manager kan velge prefiks og sist brukte nummer **før registeret tas i bruk**.
-For kode uten prefiks brukes native `.`. Brukte appserier kan ikke nullstilles,
+For kode uten prefiks brukes native `.`. Brukte fakturaserier kan ikke nullstilles,
 endres, slettes, omdøpes eller overstyres med en ny konkurrerende regel gjennom
 vanlig dokument-API. Kjernen øker telleren selv og beholder sin transaksjonelle
 radlås. Samtidige transaksjoner kan få en native konflikt; et nytt lagringsforsøk
 etter tilbakerulling skal bevare sekvensen. Ingen egen teller eller utstedelsesjournal legges til. Native Data Import med angitt
 fakturanummer avvises når appens salgsserie finnes; et importnavn skal ikke omgå serien.
+Tilbud-, kunde- og leverandørregler følger fra 0.4.46 native administrasjon,
+og tilbud har ingen egen omdøpingssperre. Se [sperregjennomgangen](guard-review.md).
 
 En lagret ubrukt faktura- eller kreditnotakladd kan slettes gjennom kjernen.
 [Kladdflyten](draft-lifecycle.md) bevarer native rettigheter, koblingskontroll og

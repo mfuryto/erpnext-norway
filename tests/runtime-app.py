@@ -110,15 +110,53 @@ try:
         frappe.set_user('Administrator')
         assert frappe.db.exists('Sales Invoice', draft.name)
         frappe.local.lang = 'nb'
-        error = rejected(lambda: sale.run_method('on_trash'))
-        assert 'Bevar regnskapsbilaget' in str(error), str(error)
+        rejected(lambda: frappe.delete_doc('Sales Invoice', sale.name, force=True))
+        assert frappe.db.exists('Sales Invoice', sale.name)
         frappe.local.lang = 'en'
         print('PASS native owner/Desk deletion of invoice and credit drafts, draft attachments and Deleted Document; remaining number/counter retained; Guest and posted deletion rejected')
         from frappe.model.rename_doc import rename_doc
         rejected(lambda: rename_doc('Sales Invoice', draft.name, 'MANUAL-NUMBER', force=True))
         altered = frappe.get_doc('Sales Invoice', draft.name)
+        frappe.set_user('runtime-owner@example.invalid')
         altered.is_return = 1
-        rejected(altered.save)
+        for item in altered.items:
+            item.qty = -abs(item.qty)
+        altered.save()
+        assert altered.reload().is_return == 1 and altered.name == draft.name
+        altered.is_return = 0
+        for item in altered.items:
+            item.qty = abs(item.qty)
+        altered.save()
+        assert altered.reload().is_return == 0
+        # Native permissions still keep numbering configuration from ordinary owners.
+        assert not frappe.has_permission('Document Naming Rule', 'write')
+        frappe.set_user('Administrator')
+        print('PASS native draft invoice/credit-type editing; existing number retained; owner cannot configure naming rules')
+        # Changing company remains possible when all ordinary company links match.
+        frappe.db.savepoint('draft_company_choice')
+        other = frappe.get_doc({'doctype': 'Company', 'company_name': 'Runtime Draft Choice',
+            'abbr': 'RDC', 'country': 'Norway', 'default_currency': 'NOK',
+            'create_chart_of_accounts_based_on': 'Standard Template',
+            'chart_of_accounts': 'Standard', 'enable_perpetual_inventory': 0}).insert()
+        other.custom_norway_vat_status = 'Not registered'
+        other.save()
+        changed = frappe.get_doc('Sales Invoice', draft.name)
+        changed.company = other.name
+        changed.debit_to = other.default_receivable_account
+        changed.cost_center = other.cost_center
+        changed.company_address = None
+        changed.company_contact_person = None
+        changed.set('taxes', [])
+        changed.taxes_and_charges = None
+        for item in changed.items:
+            item.income_account = other.default_income_account
+            item.expense_account = other.default_expense_account
+            item.cost_center = other.cost_center
+        changed.save()
+        assert changed.reload().company == other.name and changed.name == draft.name
+        frappe.db.rollback(save_point='draft_company_choice')
+        frappe.clear_cache()
+        print('PASS native company change on draft with matching company accounts and cost centre')
         rule = frappe.get_doc('Document Naming Rule', 'Norway Sales Invoice')
         rule.counter = 0
         rejected(rule.save)
@@ -126,6 +164,33 @@ try:
         rejected(lambda: rename_doc('Document Naming Rule', rule.name, 'Reset-series', force=True))
         rejected(lambda: frappe.get_doc({'doctype': 'Document Naming Rule', 'document_type': 'Sales Invoice',
             'prefix': 'OVERRIDE', 'prefix_digits': 6, 'counter': 0, 'priority': 10000}).insert())
+        # Non-invoice naming configuration belongs to the native administrator.
+        frappe.db.savepoint('ordinary_naming_configuration')
+        quote = frappe.get_doc({'doctype': 'Quotation', 'quotation_to': 'Customer',
+            'party_name': sale.customer, 'company': company, 'transaction_date': '2026-10-18',
+            'valid_till': '2026-11-18',
+            'items': [{'item_code': 'RUNTIME-NO-SERVICE', 'qty': 1, 'rate': 100}]}).insert()
+        quote.submit()
+        # Native metadata still disables ordinary renaming; no extra app hook is needed.
+        rejected(lambda: rename_doc('Quotation', quote.name, 'Native quote'))
+        renamed_quote = rename_doc('Quotation', quote.name, 'Native quote', force=True)
+        assert frappe.db.exists('Quotation', renamed_quote)
+        assert frappe.db.exists('File', {'attached_to_doctype': 'Quotation',
+            'attached_to_name': renamed_quote, 'is_private': 1})
+        for name in ('Norway Quotation', 'Norway Customer', 'Norway Supplier'):
+            ordinary = frappe.get_doc('Document Naming Rule', name)
+            ordinary.prefix = 'NEXT-'
+            ordinary.save()
+            renamed = rename_doc('Document Naming Rule', name, name + '-renamed', force=True)
+            frappe.delete_doc('Document Naming Rule', renamed)
+        # Retargeting one of those rules must not bypass used invoice-series protection.
+        ordinary = frappe.get_doc({'doctype': 'Document Naming Rule',
+            'document_type': 'Quotation', 'prefix': 'QT-', 'prefix_digits': 6}).insert()
+        ordinary.document_type = 'Sales Invoice'
+        rejected(ordinary.save)
+        frappe.db.rollback(save_point='ordinary_naming_configuration')
+        frappe.clear_cache()
+        print('PASS native administrator configuration/rename/delete of non-invoice rules; invoice retargeting still protected')
         # Frappe's own rollback and row locking remain the numbering mechanism.
         frappe.db.savepoint('rolled_back_draft')
         rolled = frappe.copy_doc(sale).insert()
@@ -139,7 +204,7 @@ try:
             rejected(manual.insert)
         finally:
             frappe.flags.in_import = False
-        print('PASS native F/K and party numbering; draft deletion, rename/type/counter guards and rollback')
+        print('PASS native F/K and party numbering; invoice rename/import/counter protection and native rollback')
         frappe.db.savepoint('used_legacy_register')
         frappe.delete_doc('Document Naming Rule', 'Norway Quotation')
         customer = frappe.get_doc('Customer', {'customer_name': 'Runtime Norwegian Customer'})
@@ -177,6 +242,11 @@ try:
         shared = attachment.create_attachment_copy('Sales Invoice', draft.name)
         rejected(lambda: shared.save_file(content=b'Altered through shared draft', overwrite=True))
         assert original_path.read_bytes() == original_bytes
+        shared.save_file(content=b'New independent draft content')
+        shared.save()
+        assert shared.file_url != attachment.file_url
+        assert original_path.read_bytes() == original_bytes
+        assert Path(shared.get_full_path()).read_bytes() == b'New independent draft content'
         disposable = frappe.copy_doc(sale).insert()
         attachment.create_attachment_copy('Sales Invoice', disposable.name)
         disposable.delete()
@@ -211,7 +281,35 @@ try:
         rejected(lambda: frappe.delete_doc('Sales Invoice', credit.name, force=True))
         amended = frappe.copy_doc(credit)
         amended.amended_from = credit.name
-        rejected(amended.insert)
+        credit_counter = frappe.db.get_value('Document Naming Rule', 'Norway Credit Note', 'counter')
+        frappe.set_user('runtime-owner@example.invalid')
+        amended.insert()
+        assert amended.name == credit.name + '-1', amended.name
+        assert amended.amended_from == credit.name
+        assert frappe.db.exists('File', {'attached_to_doctype': 'Sales Invoice',
+            'attached_to_name': amended.name, 'file_url': cancelled_file.file_url})
+        assert frappe.db.get_value('Document Naming Rule', 'Norway Credit Note', 'counter') == credit_counter
+        amended.submit()
+        assert frappe.db.get_value('Sales Invoice', credit.name, 'docstatus') == 2
+        assert frappe.db.get_value('Sales Invoice', amended.name, 'docstatus') == 1
+        amended.cancel()
+        # Existing native naming settings can instead use the next regular number.
+        frappe.set_user('Administrator')
+        frappe.db.set_single_value('Document Naming Settings', 'default_amend_naming', 'Default Naming')
+        frappe.db.value_cache.clear()
+        next_amendment = frappe.copy_doc(amended)
+        next_amendment.amended_from = amended.name
+        frappe.set_user('runtime-owner@example.invalid')
+        next_amendment.insert()
+        assert next_amendment.name == 'K' + str(credit_counter + 1).zfill(6), next_amendment.name
+        next_amendment.submit()
+        assert next_amendment.amended_from == amended.name
+        # Core still forbids amendments of a submitted original.
+        invalid = frappe.copy_doc(next_amendment)
+        invalid.amended_from = next_amendment.name
+        rejected(invalid.insert)
+        frappe.set_user('Administrator')
+        print('PASS native credit amendment, submission and original link; native suffix and Default Naming; submitted-original amendment rejected')
         assert cancelled_path.read_bytes() == b'Cancelled synthetic invoice evidence'
         # Cancelled journals/payments must also remain; core cancellation is allowed.
         journal = frappe.copy_doc(frappe.get_doc('Journal Entry', {'company': company, 'docstatus': 1})).insert()
@@ -238,7 +336,7 @@ try:
         rejected(lambda: frappe.delete_doc('Journal Entry', journal.name, force=True))
         journal_file = save_file('cancelled-journal.txt', b'Cancelled journal evidence', journal.doctype, journal.name, is_private=1)
         rejected(lambda: frappe.delete_doc('File', journal_file.name))
-        print('PASS native cancellation preserved; cancelled document/file deletion and suffix amendment rejected')
+        print('PASS native cancellation/amendment preserved; cancelled document/file deletion rejected with immutable ledger on and off')
         # Roll back accounting probes: do not alter the known profit/bank restore baseline.
         frappe.db.rollback()
         frappe.clear_cache()

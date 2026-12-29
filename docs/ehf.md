@@ -4,7 +4,9 @@ ERPNext utsteder faktura og kreditnota, tildeler nummer og fører regnskapet.
 **Recommand er valgt transport av den ferdige XML-filen.** SendRegning er ikke
 aktiv leverandør. Brukeren har bekreftet sending/mottak av faktura og kreditnota
 i playground med samme ERPNext-nummer og den bevarte ERPNext-PDF-en vedlagt.
-Dette bekrefter ikke produksjonslevering eller faktisk utenlandsk innlesing.
+Brukeren har også bekreftet overført og fungerende produksjonsmottak hos
+Recommand. Utgående produksjonslevering og faktisk utenlandsk innlesing er
+fortsatt egne akseptpunkter.
 
 ## Kjerne og gjenbruk
 
@@ -48,9 +50,10 @@ kan ikke uten videre registreres i ELMA Test. Bruk et eksisterende foretak som
 er tilgjengelig i testnettverket. Et rent simulert playground uten testnettverk
 er en annen prøve og dokumenterer ikke Peppol-levering.
 
-Produksjonsmottaket avventer frigivelse hos tidligere aksesspunkt. Recommand
-opplyser at «Send documents only» kan verifiseres uten å flytte mottaket.
-Ingen produksjonsinnstillinger endres automatisk mens avklaringen pågår.
+Produksjonsmottaket er opplyst flyttet fra tidligere aksesspunkt og fungerer hos
+Recommand. Dette er brukerbekreftelse hos transportleverandøren, ikke automatisk
+import/bokføring av inngående faktura i ERPNext. Ingen miljø-, nøkkel- eller
+MVA-innstillinger endres automatisk som følge av overføringen.
 Transportkvittering er heller ikke et løfte om mottakers regnskapsmessige aksept.
 
 ## Utenlandsk EHF: gjenbruk og påviste gap

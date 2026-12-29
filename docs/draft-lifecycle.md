@@ -17,9 +17,19 @@ Ingen ny kladdstatus, nummerseriemotor, slettelogg eller arkivtabell innføres.
   nullstiller ikke telleren og overtar ikke kjernens slettelogg.
 
 Den samme slettesperren gjaldt kreditnotakladder, fordi de også er Sales Invoice.
-Andre regnskapskladder og tilbud hadde allerede native sletting. Vern mot
-omdøping av lagrede salgsfakturaer, endret foretak/returtype, amendment med
-suffiks og endring av brukte nummerserieregler er separate appregler og beholdes.
+Andre regnskapskladder og tilbud hadde allerede native sletting. Fra 0.4.46
+fjernes også appens lås på kladdens foretak/returtype og forbudet mot native
+amendment. Kjernens feltvalg, kontokontroll og dokumentstatus gjelder; et allerede
+tildelt kladdnummer endres ikke ved endret returtype. Bruk neste ordinære dokument
+hvis du ønsker F/K-prefiks som samsvarer med et nytt typevalg.
+
+Native Document Naming Settings kan bruke automatisk endringssuffiks eller
+«Default Naming» med neste ordinære nummer. Appen endrer ikke dette valget.
+Kansellert original og amended_from-koblingen beholdes. En utsendt feilfaktura
+korrigeres med kreditnota; amendment er ikke en erstatning for dette.
+Vern mot manuell omdøping/import av fakturanummer og overstyring av brukte
+fakturaserier beholdes. Tilbud/kunder/leverandører følger native serieoppsett.
+Se [gjennomgangen av sperrer](guard-review.md).
 Vedleggsvern på bokførte/kansellerte dokumenter gjelder fortsatt når samme
 filinnhold er delt med en kladd.
 

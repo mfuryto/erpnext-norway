@@ -104,7 +104,7 @@ try:
     amended.amended_from = credit.name
     amended.insert()
     assert amended.name == 'K000008-1', amended.name
-    print('CONFIRMED GAP: native amendment uses suffix before naming rules, not the next six-digit number')
+    print('PASS native amendment automatically uses the original reference and suffix before naming rules')
     # Changing attachment references is another path; record its actual native behaviour.
     attachment.attached_to_doctype = None
     attachment.attached_to_name = None

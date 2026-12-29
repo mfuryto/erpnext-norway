@@ -139,11 +139,11 @@ try:
                 assert hashlib.sha256(Path(file.get_full_path()).read_bytes()).hexdigest() == evidence[-1]['sha256']
             from frappe.model.rename_doc import rename_doc
             try:
-                rename_doc('Quotation', quote.name, 'SYNTHETIC-RENAMED-QUOTE', force=True)
+                rename_doc('Quotation', quote.name, 'SYNTHETIC-RENAMED-QUOTE')
             except frappe.ValidationError:
                 pass
             else:
-                raise AssertionError('Submitted quotation number could be changed')
+                raise AssertionError('Native quotation metadata allowed ordinary rename')
             # Submitted and cancelled quotations preserve the original too.
             if language == 'nb':
                 quote.cancel()
