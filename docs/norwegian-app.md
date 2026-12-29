@@ -62,15 +62,17 @@ slik at vanlig opprydding av navnløse images ikke fjerner forrige appversjon.
 Bare appen og et versjons-/hashlåst standard byggverktøy tilføyes; kjernens
 avhengigheter oppgraderes ikke. Byggekonteksten utelukker driftsdata og hemmeligheter.
 
-Fra eksisterende Compose-mappe:
+Kjør den kjørbare filen fra eksisterende Compose-mappe:
 
 ```sh
-git fetch origin main
-git switch main
-git merge --ff-only origin/main
-app_image=$(bash scripts/build-app-image.sh)
-python3 scripts/update-runtime.py --image "$app_image"
+./scripts/update.sh
 ```
+
+Filen finner selv prosjektmappen, stopper ved lokale Git-endringer, henter
+gjeldende origin/main og bruker bare fast-forward. Den bygger appimaget og
+kjører den eksisterende update-runtime.py; ingen ny oppdateringsmotor innføres.
+Første gang, dersom filen mangler på en eldre checkout, hent først origin/main
+og fast-forward main med Git. Senere holder det å kjøre filen.
 
 Verktøyet beholder Compose-prosjekt, data, passord, port og Frappe-nøkkel. Det
 krever ett kjørende backend-prosjekt i arbeidsmappen og kontrollerer at konfigurert

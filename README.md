@@ -30,5 +30,9 @@ Se [installasjon og overgang](docs/runtime.md), [plan og overlevering](docs/hand
 og [kjerneoppsett og norske gap](docs/core-minimum.md), samt
 [referanser](references/README.md). Hemmeligheter og driftsdata skal aldri i Git.
 
+Oppdater eksisterende installasjon med `./scripts/update.sh`. Filen henter
+gjeldende main, bygger appimaget og bruker den eksisterende backup-/migreringsrutinen.
+Se også [manuell test av faktura, kreditnota, betaling og bank](docs/test-invoice-bank.md).
+
 Utvikling skjer på `staging`. `main` er stabil kanal og mottar endringer gjennom PR
 etter relevante tester. Norsk regnskapsmessig produksjonsaksept er en egen milepæl.

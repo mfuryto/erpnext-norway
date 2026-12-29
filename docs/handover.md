@@ -18,6 +18,13 @@ Ingen private selskaps-/serveropplysninger i repoet. Skjemaendringer krever
 backup, migrering og restore-prøve. Teknisk kvalifisering og regnskapsmessig
 aksept er forskjellige milepæler.
 
+Serveroppdateringer leveres nå som den kjørbare `scripts/update.sh`, etter
+brukerens bestilling. Den pakker inn eksisterende Git-/bygg-/oppdateringskommandoer;
+ingen ny installasjon, backupmotor eller migreringsmotor. Brukeren har bekreftet
+oppdatert 0.4.46. Neste manuelle prøve er [faktura og delkreditnota gjennom
+betaling og bankavstemming](test-invoice-bank.md); faktisk gjennomføring av
+denne prøven er ennå ikke bekreftet.
+
 ## Gjeldende leveranse
 
 - [Dokumenter](sales-documents.md): norsk/engelsk tilbud, faktura og kreditnota,
