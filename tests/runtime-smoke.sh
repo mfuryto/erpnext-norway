@@ -118,6 +118,9 @@ if [[ "${ERP_TEST_APP:-0}" == 1 ]]; then
   "${compose[@]}" run --rm --no-deps -T backend env/bin/python - seed < "$root/tests/runtime-enk-tax.py"
   "${compose[@]}" run --rm --no-deps -T backend env/bin/python - seed < "$root/tests/runtime-enk-annual.py"
   "${compose[@]}" run --rm --no-deps -T backend env/bin/python - seed < "$root/tests/runtime-enk-2027.py"
+  # Recovery pauses workers. Process their accumulated native jobs at this
+  # boundary instead of reaching core queue limits during the later VAT tests.
+  "${compose[@]}" run --rm --no-deps -T queue-short bench worker --queue short,default,long --burst
   "${compose[@]}" run --rm --no-deps -T backend env/bin/python - seed < "$root/tests/runtime-ehf.py"
   "${compose[@]}" run --rm --no-deps -T backend env/bin/python - seed < "$root/tests/runtime-ehf-foreign.py"
   "${compose[@]}" run --rm --no-deps -T backend env/bin/python - seed < "$root/tests/runtime-recommand.py"
