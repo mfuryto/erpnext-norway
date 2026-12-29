@@ -34,7 +34,7 @@ avviser utskifting etter at foretaket har bokførte transaksjoner.
 | Rettigheter | Native roller, User Permission og private filer | Vanlig eier prøves med foretaksavgrensning. Faktiske brukerrettigheter må vurderes på serveren. |
 | Moduler | Native moduler og brukerpreferanser | Standardoppsettet beholdes; tidligere norsk modulskjuling tilbakeføres uten å overta senere uttrykkelige valg. [Moduloppsett](module-defaults.md). |
 | SAF-T | Hovedbok, masterregistre og kildebilag | Norsk [SAF-T-eksport](saft.md) leser disse kildene og avstemmer beløp; ingen alternativ hovedbok. |
-| ENK/årsslutt | Asset, avskrivningsbilag, resultat/balanse, Period Closing Voucher og Accounting Period | [Norske skattesaldi og årsgrunnlag](enk-tax-basis.md) for kalenderåret 2026; dokumenterte vurderinger, ikke full personlig skattemelding. |
+| ENK/årsslutt | Asset, avskrivningsbilag, resultat/balanse, Period Closing Voucher og Accounting Period | [Norske skattesaldi og årsgrunnlag](enk-tax-basis.md) for 2026 og [avgrenset 2027-beregning](enk-2027.md); offisiell 2027-postliste avventes. Ingen full personlig skattemelding. |
 | EHF | Ordinær faktura/kreditnota, betalings-/adressefelt og native PDF | Eksisterende EDocument-generator og [Recommand-transport](ehf.md). Faktisk produksjon/utenlandsk innlesing kvalifiseres særskilt. |
 
 ## Gjentakbare prøver

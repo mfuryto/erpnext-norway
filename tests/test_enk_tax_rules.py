@@ -11,8 +11,9 @@ spec=importlib.util.spec_from_file_location('enk_tax_rules',path)
 r=importlib.util.module_from_spec(spec);sys.modules[spec.name]=r;spec.loader.exec_module(r)
 
 class TaxPoolTest(unittest.TestCase):
+    YEAR = 2026
     def calc(self,group='a',**kw):
-        return r.calculate_saldo_pool(group=r.SaldoGroup(group),year_end=date(2026,12,31),
+        return r.calculate_saldo_pool(group=r.SaldoGroup(group),year_end=date(self.YEAR,12,31),
             opening_balance=D(kw.pop('opening','0')),**{k:D(v) if isinstance(v,str) else v for k,v in kw.items()})
 
     def test_annual_acquisition_and_pooling(self):
@@ -46,7 +47,7 @@ class TaxPoolTest(unittest.TestCase):
 
     def test_nonfinite_and_unqualified_year_are_not_silent(self):
         with self.assertRaises(r.RuleValidationError):self.calc(opening='NaN')
-        with self.assertRaises(r.RuleValidationError):r.calculate_saldo_pool(group=r.SaldoGroup.A,year_end=date(2027,12,31),opening_balance=D(0))
+        with self.assertRaises(r.RuleValidationError):r.calculate_saldo_pool(group=r.SaldoGroup.A,year_end=date(2028,12,31),opening_balance=D(0))
 
     def test_remaining_groups_have_their_own_rates(self):
         expected={'b':'20000','c':'24000','e':'14000','f':'12000','g':'5000','h':'4000','i':'2000','j':'10000'}
@@ -83,3 +84,13 @@ class TaxPoolTest(unittest.TestCase):
                 dict(opening=D('-60000'),transfers=D(0),requested_deduction=D('12001')),
                 dict(opening=D('30000'),transfers=D(0),extra_income=D('24001'))]:
             with self.subTest(kwargs=kwargs),self.assertRaises(r.RuleValidationError):r.calculate_gain_loss(**kwargs)
+
+
+class TaxPool2027Test(TaxPoolTest):
+    """Same legal examples exercised independently with the 2027 year end."""
+    YEAR = 2027
+
+    def test_calendar_year_boundaries(self):
+        for end in (date(2025,12,31), date(2027,6,30), date(2028,12,31)):
+            with self.subTest(end=end), self.assertRaises(r.RuleValidationError):
+                r.calculate_saldo_pool(group=r.SaldoGroup.A, year_end=end, opening_balance=D(0))

@@ -10,6 +10,9 @@ from datetime import date
 from decimal import Decimal
 from enum import StrEnum
 
+# 2027 rates checked against Finansdepartementet, 8 December 2026;
+# qualification and missing annual catalogue are documented in docs/enk-2027.md.
+SUPPORTED_YEARS = (2026, 2027)
 SMALL_SALDO_THRESHOLD = Decimal('30000')
 
 class RuleValidationError(ValueError):
@@ -58,7 +61,7 @@ def calculate_saldo_pool(
     rate: Decimal | None = None,
     unit: str = "",
 ) -> SaldoPoolResult:
-    """Beregner en dokumentert saldoskatteposisjon for ett fullt 2026-inntektsår.
+    """Beregner en dokumentert saldoskatteposisjon for ett fullt kvalifisert inntektsår.
 
     Realisasjonsvederlag som ikke er valgt tatt direkte til inntekt nedskrives på
     saldoen. Positiv restsaldo under 30 000 kroner kan velges fullt fradragsført.
@@ -151,8 +154,8 @@ def calculate_saldo_pool(
     )
 
 def _require_year_end(value):
-    if type(value) is not date or value != date(2026, 12, 31):
-        raise RuleValidationError('Saldoberegningen er kvalifisert for 2026-12-31.')
+    if type(value) is not date or value.year not in SUPPORTED_YEARS or (value.month, value.day) != (12, 31):
+        raise RuleValidationError('Saldoberegningen er kvalifisert for 31. desember i 2026 og 2027.')
 
 def _decimal_amount(value: Decimal, field_name: str, *, allow_negative: bool = False) -> Decimal:
     if isinstance(value, bool) or not isinstance(value, Decimal):

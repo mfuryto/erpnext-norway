@@ -44,7 +44,6 @@
    "fieldtype": "Link",
    "options": "Fiscal Year",
    "reqd": 1,
-   "default": "2026",
    "in_list_view": 1
   },
   {

@@ -6,5 +6,23 @@
     "fields-2026.csv": "7c69ad9dbfd6f213556212c21ec77bb3aba92de9c34e31fa4b7159943339feca",
     "resultatregnskap-og-balanse-2026.xml": "9202c5349e7771beeb9cddd6cd3268f9900abe4630462c7a7f4404f70853762c",
     "account-overrides.csv": "36975f61ca82087c9822e7697e9f0d0dbd2fc938d27cee24ddf4ca74ffd0a7e8"
+  },
+  "qualification_2027": {
+    "checked_at": "2026-12-29",
+    "rules_source": "https://www.regjeringen.no/no/tema/okonomi-og-budsjett/skatter-og-avgifter/skatte-og-avgiftssatser/skattesatser-2027/id3173438/",
+    "rules_source_published": "2026-12-08",
+    "catalogue_revision": "ab03685767677d6314c40258d82241ac3b0fc9de",
+    "catalogue_path": "src/resources/kodeliste/2027",
+    "catalogue_status": "resultatregnskapOgBalanse not published; no 2026 fallback",
+    "published_files": [
+      "2027_aktiveKommunenummer.xml",
+      "2027_formuesobjekttypeUpersonligSkattepliktig.xml",
+      "2027_godkjentInstituttForTilskuddTilVitenskapeligForskningOgYrkesopplaering.xml",
+      "2027_godkjenteFrivilligeOrganisasjoner.xml",
+      "2027_grunnlagFraFastsetting.xml",
+      "2027_prissoneOgKostnadssjablongPerKommunenummerVedFormuesfastsettingAvSkogeiendom.xml",
+      "2027_satserIFormuesOgInntektsskatt.xml",
+      "2027_trygdeEllerSkattemessigUnntak.xml"
+    ]
   }
 }

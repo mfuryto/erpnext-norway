@@ -5,6 +5,10 @@ sporbart årsgrunnlag til næringsspesifikasjonen. Full personlig
 skatteberegning og systeminnsending er uttrykkelig ikke bestilt. EHF starter
 først etter at dette omfanget er sluttført og kvalifisert.
 
+Senere utvidelse: [beregningsgrunnlag for 2027](enk-2027.md), med uttrykkelig
+avgrensning mot den ennå ikke publiserte næringspostlisten. De historiske
+2026-prøvene og deres kilder beholdes.
+
 ## Gjenstående krav og valg av funksjon
 
 | Krav | Eksisterende funksjon | Konkret gap som skal lukkes |
